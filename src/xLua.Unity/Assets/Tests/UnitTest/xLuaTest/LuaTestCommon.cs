@@ -16,13 +16,27 @@ public class LuaEnvSingleton  {
 			{
 				instance = new LuaEnv();
 #if XLUA_GENERAL
-                instance.DoString("package.path = package.path..';../Test/UnitTest/xLuaTest/CSharpCallLua/Resources/?.lua.txt;../Test/UnitTest/StreamingAssets/?.lua'");
+                AddUnitTestPath(instance);
 #endif
             }
 
             return instance;
 		}
 	}
+
+#if XLUA_GENERAL
+    // The .NET test program carries the Lua files of the unit tests in UnitTest next to it.
+    public static readonly string UnitTestPath = System.AppDomain.CurrentDomain.BaseDirectory.Replace('\\', '/') + "UnitTest";
+
+    public static void AddUnitTestPath(LuaEnv env)
+    {
+        LuaTable package = env.Global.Get<LuaTable>("package");
+        package.Set("path", package.Get<string>("path")
+            + ";" + UnitTestPath + "/xLuaTest/CSharpCallLua/Resources/?.lua.txt"
+            + ";" + UnitTestPath + "/StreamingAssets/?.lua");
+        package.Dispose();
+    }
+#endif
 }
 
 [LuaCallCSharp]
@@ -46,7 +60,7 @@ public class LuaTestCommon
 #elif XLUA_GENERAL
     public static string resultPath = ".";
     public static bool android_platform = false;
-    public static string xxxtdrfilepath = "../Test/UnitTest/StreamingAssets" + "/testxxx.tdr";
+    public static string xxxtdrfilepath = LuaEnvSingleton.UnitTestPath + "/StreamingAssets" + "/testxxx.tdr";
 #endif
 
     public static bool IsXLuaGeneral()

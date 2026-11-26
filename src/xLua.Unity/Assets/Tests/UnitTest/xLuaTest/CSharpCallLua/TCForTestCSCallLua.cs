@@ -18,7 +18,7 @@ public class LuaEnvSingletonForTest  {
 			{
 				instance = new LuaEnv();
 #if XLUA_GENERAL
-                instance.DoString("package.path = package.path..';../Test/UnitTest/xLuaTest/CSharpCallLua/Resources/?.lua.txt;../Test/UnitTest/StreamingAssets/?.lua'");
+                LuaEnvSingleton.AddUnitTestPath(instance);
 #endif
             }
 			

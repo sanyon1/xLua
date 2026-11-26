@@ -32,7 +32,7 @@ errors() { grep -h "error CS" "$@" 2>/dev/null | sed 's/^.*Assets/Assets/' | sor
 hotfix() {
     local P="$WORK/hotfix"
     echo "=== hotfix: injection, hotfix calls and generated code spread over two assemblies"
-    (cd "$HERE/injector" && dotnet build inj.csproj -nologo -v q -o "$WORK/injector" > "$WORK/injector.log" 2>&1) || { echo "injector build failed, see $WORK/injector.log"; return 1; }
+    (dotnet build "$HERE/../../src/xLua.Tools.HotFixInject/xLua.Tools.HotFixInject.csproj" -nologo -v q -o "$WORK/injector" > "$WORK/injector.log" 2>&1) || { echo "injector build failed, see $WORK/injector.log"; return 1; }
     copy_project "$P"
     rm -rf "${P:?}/Assets/Tests" "${P:?}/Assets/Tests.meta"      # the unit tests only compile in the editor
     mkdir -p "$P/Tools" "$P/Assets/HotfixSmoke" "$P/Assets/Editor"

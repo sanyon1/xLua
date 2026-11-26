@@ -74,6 +74,10 @@ public class XLuaTest
 
     public static void Main()
     {
+#if XLUA_GEN_CODE
+        // Outside Unity nothing calls the generated registration, so it has to come first.
+        XLua.XLuaGenRegister.Register();
+#endif
         LuaEnv luaenv = new LuaEnv();
         luaenv.DoString("CS.System.Console.WriteLine('hello world')");
         
@@ -128,6 +132,9 @@ public class XLuaTest
             Console.WriteLine("Hotfix exception:" + e);
         }
         max = null;
+        // The bridge behind max goes away only once collected, and LuaEnv refuses to dispose before.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
         luaenv.Dispose();
     }
 }

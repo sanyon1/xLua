@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using CSObjectWrapEditor;
 using System.IO;
+using System.Text;
 using System.Collections.Generic;
 
 namespace XLua
@@ -11,7 +12,23 @@ namespace XLua
     {
         public static void Useage()
         {
-            Console.WriteLine("XLuaGenerate assmbly_path");
+            Console.WriteLine("XLuaGenerate assmbly_path [assmbly_path ...] [output_path] [search_path ...]");
+        }
+
+        // The templates are the ones of the Unity package, embedded under their file names.
+        static XLuaTemplate LoadTemplate(string name, string fileName)
+        {
+            using (var stream = typeof(XLuaGenerate).Assembly.GetManifestResourceStream(fileName))
+            {
+                if (stream == null)
+                {
+                    throw new InvalidOperationException("template not embedded: " + fileName);
+                }
+                using (var reader = new StreamReader(stream, Encoding.UTF8))
+                {
+                    return new XLuaTemplate() { name = name, text = reader.ReadToEnd() };
+                }
+            }
         }
 
         public static void Main(string[] args)
@@ -52,51 +69,15 @@ namespace XLua
                 .SelectMany(assembly => assembly.GetTypes());
             Generator.GenAll(new XLuaTemplates()
             {
-                LuaClassWrap = new XLuaTemplate()
-                {
-                    name = "LuaClassWrap",
-                    text = global::XLuaGenerate.Src.XLuaTemplates.LuaClassWrap_tpl,
-                }, 
-                LuaDelegateBridge = new XLuaTemplate()
-                {
-                    name = "LuaDelegateBridge",
-                    text = global::XLuaGenerate.Src.XLuaTemplates.LuaDelegateBridge_tpl,
-                },
-                LuaDelegateWrap = new XLuaTemplate()
-                {
-                    name = "LuaDelegateWrap",
-                    text = global::XLuaGenerate.Src.XLuaTemplates.LuaDelegateWrap_tpl,
-                },
-                LuaEnumWrap = new XLuaTemplate()
-                {
-                    name = "LuaEnumWrap",
-                    text = global::XLuaGenerate.Src.XLuaTemplates.LuaEnumWrap_tpl,
-                },
-                LuaInterfaceBridge = new XLuaTemplate()
-                {
-                    name = "LuaInterfaceBridge",
-                    text = global::XLuaGenerate.Src.XLuaTemplates.LuaInterfaceBridge_tpl,
-                },
-                LuaRegister = new XLuaTemplate()
-                {
-                    name = "LuaRegister",
-                    text = global::XLuaGenerate.Src.XLuaTemplates.LuaRegister_tpl,
-                },
-                LuaWrapPusher = new XLuaTemplate()
-                {
-                    name = "LuaWrapPusher",
-                    text = global::XLuaGenerate.Src.XLuaTemplates.LuaWrapPusher_tpl,
-                },
-                PackUnpack = new XLuaTemplate()
-                {
-                    name = "PackUnpack",
-                    text = global::XLuaGenerate.Src.XLuaTemplates.PackUnpack_tpl,
-                },
-                TemplateCommon = new XLuaTemplate()
-                {
-                    name = "TemplateCommon",
-                    text = global::XLuaGenerate.Src.XLuaTemplates.TemplateCommon_lua,
-                },
+                LuaClassWrap = LoadTemplate("LuaClassWrap", "LuaClassWrap.tpl.txt"),
+                LuaDelegateBridge = LoadTemplate("LuaDelegateBridge", "LuaDelegateBridge.tpl.txt"),
+                LuaDelegateWrap = LoadTemplate("LuaDelegateWrap", "LuaDelegateWrap.tpl.txt"),
+                LuaEnumWrap = LoadTemplate("LuaEnumWrap", "LuaEnumWrap.tpl.txt"),
+                LuaInterfaceBridge = LoadTemplate("LuaInterfaceBridge", "LuaInterfaceBridge.tpl.txt"),
+                LuaRegister = LoadTemplate("LuaRegister", "LuaRegister.tpl.txt"),
+                LuaWrapPusher = LoadTemplate("LuaWrapPusher", "LuaWrapPusher.tpl.txt"),
+                PackUnpack = LoadTemplate("PackUnpack", "PackUnpack.tpl.txt"),
+                TemplateCommon = LoadTemplate("TemplateCommon", "TemplateCommon.lua.txt"),
             }, allTypes);
         }
     }

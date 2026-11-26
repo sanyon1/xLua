@@ -42,5 +42,8 @@ The xLua unit tests only compile in the editor, so `hotfix` leaves them out of i
 
 ## Injector
 
-`injector/inj.csproj` builds `XLuaHotfixInject.exe` from the current sources. Unity looks for it
-in `./Tools` of the project being injected; `run.sh` puts it there for the `hotfix` suite.
+`run.sh` builds `XLuaHotfixInject.exe` from the current sources with
+`src/xLua.Tools.HotFixInject`. Unity looks for it in `./Tools` of the project being injected;
+`run.sh` puts it there for the `hotfix` suite.
+
+The same programs outside Unity are checked by `tests/run-dotnet.sh`.

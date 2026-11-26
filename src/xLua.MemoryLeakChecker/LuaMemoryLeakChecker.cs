@@ -25,8 +25,16 @@ namespace XLua.LuaDLL
         Upvalue = 5,
     }
 
-    public partial class Lua
+    // Not part of XLua.LuaDLL.Lua: that class lives in XLua.Core, and a partial class cannot span
+    // assemblies. The LuaJIT builds of the native library do not export these functions.
+    public static class MemoryLeakCheckerNative
     {
+#if XLUA_STATIC_LINK || ((UNITY_IPHONE || UNITY_TVOS || UNITY_WEBGL || UNITY_SWITCH) && !UNITY_EDITOR)
+        const string LUADLL = "__Internal";
+#else
+        const string LUADLL = "xlua";
+#endif
+
         [DllImport(LUADLL, CallingConvention = CallingConvention.Cdecl)]
         public static extern void xlua_report_table_size(IntPtr L, TableSizeReport cb, int fast);
 
@@ -87,7 +95,7 @@ namespace XLua
             Data data = new Data();
             data.Memroy = env.Memroy;
 
-            LuaDLL.Lua.xlua_report_table_size(env.L, (IntPtr p, int size) => {
+            LuaDLL.MemoryLeakCheckerNative.xlua_report_table_size(env.L, (IntPtr p, int size) => {
                 data.TableSizes.Add(p, size);
             }, 0);
 
@@ -127,10 +135,10 @@ namespace XLua
         {
             Dictionary<IntPtr, List<RefInfo>> result = new Dictionary<IntPtr, List<RefInfo>>();
             int top = LuaDLL.Lua.lua_gettop(env.L);
-            IntPtr registryPointer = LuaDLL.Lua.xlua_registry_pointer(env.L);
-            IntPtr globalPointer = LuaDLL.Lua.xlua_global_pointer(env.L);
+            IntPtr registryPointer = LuaDLL.MemoryLeakCheckerNative.xlua_registry_pointer(env.L);
+            IntPtr globalPointer = LuaDLL.MemoryLeakCheckerNative.xlua_global_pointer(env.L);
 
-            LuaDLL.Lua.xlua_report_object_relationship(env.L, (IntPtr parent, IntPtr child, LuaDLL.RelationshipType type, string key, double d, string key2) => {
+            LuaDLL.MemoryLeakCheckerNative.xlua_report_object_relationship(env.L, (IntPtr parent, IntPtr child, LuaDLL.RelationshipType type, string key, double d, string key2) => {
                 List<RefInfo> infos;
                 try
                 {

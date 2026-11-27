@@ -19,6 +19,9 @@ WORK=/c/some/empty/dir ./run.sh hotfix unit  # only some
 6000.6.7f1) the one used by `consumer`. Both need the Windows IL2CPP module. `hotfix` also needs
 the .NET SDK to build the injector. A full run takes roughly half an hour.
 
+Each suite is checked against the "Passes when" column below. `run.sh` prints `FAIL:` with the
+reason for every check that does not hold and exits with 1 when a suite failed.
+
 ## Suites
 
 | Suite | What it does | Passes when |

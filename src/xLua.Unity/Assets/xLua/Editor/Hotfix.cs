@@ -1640,7 +1640,13 @@ namespace XLua
         public int callbackOrder { get { return 0; } }
         public void OnPostBuildPlayerScriptDLLs(BuildReport report)
         {
-            var dir = Path.GetDirectoryName(report.files.Single(file => file.path.EndsWith("Assembly-CSharp.dll")).path);
+#if UNITY_2022_2_OR_NEWER
+            // BuildReport.files is an error from Unity 6 on
+            var files = report.GetFiles();
+#else
+            var files = report.files;
+#endif
+            var dir = Path.GetDirectoryName(files.Single(file => file.path.EndsWith("Assembly-CSharp.dll")).path);
             Hotfix.HotfixInject(dir);
         }
     }

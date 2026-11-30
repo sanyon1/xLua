@@ -1,30 +1,80 @@
 #!/bin/bash
-# Runs the Unity verification suites against the package in this repository.
+# Runs the Unity verification suites against the package in this repository, with one editor.
 #
-#   WORK=<empty scratch dir> [UNITY=<Unity.exe>] [UNITY6=<Unity.exe>] ./run.sh [hotfix] [unit] [consumer]
+#   [WORK=<dir>] [UNITY=<Unity.exe>] [FRESH=1] ./run.sh [hotfix] [unit] [consumer]
 #
-# Without arguments all three suites run. Each suite copies what it needs into WORK, so the
-# repository's own Unity project is never opened or modified. See README.md.
+# Without arguments all three suites run. Each suite works on its own project in
+# WORK/<editor version>/<suite>, so the repository's Unity project is never opened or modified.
+# WORK defaults to a folder next to the repository (<repository>.verification), the same for
+# every session. The projects are kept between runs and only files that changed are copied into
+# them, so their Library (imported assets, compiled scripts, the IL2CPP build cache) is reused. FRESH=1 deletes
+# them first. run-matrix.sh runs this for several editors. See README.md.
 
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
-: "${WORK:?set WORK to an empty scratch directory}"
-UNITY="${UNITY:-/c/Program Files/Unity/Hub/Editor/2021.2.1f1/Editor/Unity.exe}"
-UNITY6="${UNITY6:-/c/Program Files/Unity/Hub/Editor/6000.6.7f1/Editor/Unity.exe}"
+UNITY_PROJECT="$REPO/src/xLua.Unity"
+# Next to the repository, outside it: the same place for every session, so the projects are reused.
+WORK="${WORK:-$(dirname "$REPO")/$(basename "$REPO").verification}"
+UNITY="${UNITY:-/c/Program Files/Unity/Hub/Editor/2022.3.0f1/Editor/Unity.exe}"
+# .../Hub/Editor/<version>/Editor/Unity.exe
+UNITY_VERSION="${UNITY_VERSION:-$(basename "$(dirname "$(dirname "$UNITY")")")}"
 SUITES="${*:-hotfix unit consumer}"
+ROOT="$WORK/$UNITY_VERSION"
+
+[ -x "$UNITY" ] || { echo "FAIL: no editor at $UNITY"; echo "=== failed: $SUITES"; exit 1; }
 mkdir -p "$WORK"
 
-batch() { # <unity> <project> <method> <log> [extra args]
-    local unity="$1" project="$2" method="$3" log="$4"; shift 4
-    "$unity" -batchmode -quit -nographics -projectPath "$project" -executeMethod "$method" -logFile "$log" "$@"
+# One run per editor at a time: two runs on the same projects would break each other. A lock whose
+# owner is gone (killed run) is taken over.
+LOCK="$WORK/$UNITY_VERSION.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+    owner=$(cat "$LOCK/pid" 2>/dev/null)
+    if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
+        echo "FAIL: another run (pid $owner) is using $ROOT"; echo "=== failed: $SUITES"; exit 1
+    fi
+    echo "-- taking over the lock of a run that is gone (pid ${owner:-?})"
+fi
+echo $$ > "$LOCK/pid"
+trap 'rm -rf "$LOCK"' EXIT
+
+[ "${FRESH:-0}" = 1 ] && rm -rf "${ROOT:?}"
+mkdir -p "$ROOT"
+echo "=== Unity $UNITY_VERSION, projects in $ROOT"
+
+batch() { # <project> <method> <log> [extra args]
+    local project="$1" method="$2" log="$3"; shift 3
+    "$UNITY" -batchmode -quit -nographics -projectPath "$project" -executeMethod "$method" -logFile "$log" "$@"
 }
 
-copy_project() { # <target dir>: the repository's Unity project without tests and generated code
-    local target="$1"
+# <src dir> <dst dir> [exclude...]: makes dst a copy of src, copying only files that changed and
+# keeping their modification times, so Unity does not import them again. An exclude is a full path
+# of a directory or file, in src (not copied) or in dst (not deleted).
+mirror() {
+    local src="$1" dst="$2"; shift 2
+    local xd=() xf=() p
+    for p in "$@"; do
+        case "$p" in
+            *.meta|*.unity|*.asset|*.txt) xf+=("$(cygpath -w "$p")") ;;
+            *) xd+=("$(cygpath -w "$p")") ;;
+        esac
+    done
+    MSYS2_ARG_CONV_EXCL='*' robocopy "$(cygpath -w "$src")" "$(cygpath -w "$dst")" /MIR /NJH /NJS /NFL /NDL /NP /R:2 /W:1 \
+        ${xd:+/XD "${xd[@]}"} ${xf:+/XF "${xf[@]}"} > /dev/null
+    [ $? -lt 8 ] || { fail "copying $src"; return 1; }
+}
+
+# <files...> <dst dir>: copies loose files, keeping their modification times
+put() { local dst="${*: -1}"; mkdir -p "$dst"; cp -p "${@:1:$#-1}" "$dst/"; }
+
+# <target dir> [extra excludes]: the repository's Unity project without generated code
+sync_project() {
+    local target="$1"; shift
     mkdir -p "$target"
-    cp -r "$REPO/src/xLua.Unity/Assets" "$REPO/src/xLua.Unity/Packages" "$REPO/src/xLua.Unity/ProjectSettings" "$target/"
-    rm -rf "${target:?}/Assets/xLua/Gen" "${target:?}/Assets/xLua/Gen.meta"
+    mirror "$UNITY_PROJECT/Assets" "$target/Assets" \
+        "$UNITY_PROJECT/Assets/xLua/Gen" "$UNITY_PROJECT/Assets/xLua/Gen.meta" "$@" &&
+    mirror "$UNITY_PROJECT/Packages" "$target/Packages" &&
+    mirror "$UNITY_PROJECT/ProjectSettings" "$target/ProjectSettings"
 }
 
 FAILED_SUITES=""
@@ -37,21 +87,24 @@ expect() { grep -qF -- "$2" "$1" 2>/dev/null || fail "$(basename "$(dirname "$1"
 errors() { grep -h "error CS" "$@" 2>/dev/null | sed 's/^.*Assets/Assets/' | sort -u | cut -c1-220 | head -12; }
 
 hotfix() {
-    local P="$WORK/hotfix"
+    local P="$ROOT/hotfix"
     echo "=== hotfix: injection, hotfix calls and generated code spread over two assemblies"
-    (dotnet build "$HERE/../../src/xLua.Tools.HotFixInject/xLua.Tools.HotFixInject.csproj" -nologo -v q -o "$WORK/injector" > "$WORK/injector.log" 2>&1) || { fail "injector build, see $WORK/injector.log"; return; }
-    copy_project "$P"
-    rm -rf "${P:?}/Assets/Tests" "${P:?}/Assets/Tests.meta"      # the unit tests only compile in the editor
-    mkdir -p "$P/Tools" "$P/Assets/HotfixSmoke" "$P/Assets/Editor"
-    cp "$WORK/injector/"* "$P/Tools/"
-    cp "$HERE/hotfix/"*.cs "$P/Assets/HotfixSmoke/"
-    cp -r "$HERE/hotfix/HfAsm" "$P/Assets/HfAsm"
-    cp "$HERE/hotfix/Editor/"*.cs "$P/Assets/Editor/"
+    (dotnet build "$REPO/src/xLua.Tools.HotFixInject/xLua.Tools.HotFixInject.csproj" -nologo -v q -o "$ROOT/injector" > "$ROOT/injector.log" 2>&1) || { fail "injector build, see $ROOT/injector.log"; return; }
+    # the unit tests only compile in the editor, so they are left out
+    sync_project "$P" "$UNITY_PROJECT/Assets/Tests" "$UNITY_PROJECT/Assets/Tests.meta" \
+        "$P/Assets/HotfixSmoke" "$P/Assets/HotfixSmoke.meta" "$P/Assets/HfAsm" "$P/Assets/HfAsm.meta" \
+        "$P/Assets/Editor" "$P/Assets/Editor.meta" || return
+    put "$ROOT/injector/"* "$P/Tools"
+    put "$HERE/hotfix/"*.cs "$P/Assets/HotfixSmoke"
+    put "$HERE/hotfix/Editor/"*.cs "$P/Assets/Editor"
+    mirror "$HERE/hotfix/HfAsm" "$P/Assets/HfAsm" "$P/Assets/HfAsm/XLuaGen" "$P/Assets/HfAsm/XLuaGen.meta" || return
+    # generated code and results of the previous run
+    rm -rf "$P/Assets/HfAsm/XLuaGen" "$P/Assets/HfAsm/XLuaGen.meta" "$P/Build/hf" "$P"/*.log
 
-    step define batch "$UNITY" "$P" HotfixRunner.SetDefine "$P/define.log"
-    step gen batch "$UNITY" "$P" HotfixRunner.Gen "$P/gen.log"
+    step define batch "$P" HotfixRunner.SetDefine "$P/define.log"
+    step gen batch "$P" HotfixRunner.Gen "$P/gen.log"
     step "editor run" timeout 600 "$UNITY" -batchmode -projectPath "$P" -executeMethod HotfixRunner.Run -logFile "$P/test.log"
-    step "il2cpp build" batch "$UNITY" "$P" HotfixBuild.Il2cpp "$P/build.log"
+    step "il2cpp build" batch "$P" HotfixBuild.Il2cpp "$P/build.log"
     # the IntKey id maps are written during the build, after the assets were packed
     cp "$P"/Assets/xLua/Gen/Resources/hotfix_id_map*.lua.txt "$P/Build/hf/" 2>/dev/null
     (cd "$P/Build/hf" 2>/dev/null && timeout 60 ./hf.exe -batchmode -nographics -logFile player.log > /dev/null 2>&1)
@@ -67,18 +120,21 @@ hotfix() {
 }
 
 unit() {
-    local P="$WORK/unit"
+    local P="$ROOT/unit"
+    local T="$UNITY_PROJECT/Assets/Tests/UnitTest"
     echo "=== unit: the xLua unit tests with generated code, in editor play mode"
-    copy_project "$P"
     # the tests expect to sit directly under Assets
-    mv "$P/Assets/Tests/UnitTest/xLuaTest" "$P/Assets/xLuaTest"
-    mv "$P/Assets/Tests/UnitTest/xLuaTest.meta" "$P/Assets/xLuaTest.meta"
-    mv "$P/Assets/Tests/UnitTest/StreamingAssets" "$P/Assets/StreamingAssets"
-    mv "$P/Assets/Tests/UnitTest/StreamingAssets.meta" "$P/Assets/StreamingAssets.meta"
-    mkdir -p "$P/Assets/Editor"
-    cp "$HERE/unit/Editor/"*.cs "$P/Assets/Editor/"
+    sync_project "$P" "$T/xLuaTest" "$T/xLuaTest.meta" "$T/StreamingAssets" "$T/StreamingAssets.meta" \
+        "$P/Assets/xLuaTest" "$P/Assets/xLuaTest.meta" "$P/Assets/StreamingAssets" "$P/Assets/StreamingAssets.meta" \
+        "$P/Assets/Editor" "$P/Assets/Editor.meta" || return
+    # this also deletes the result files of the previous run
+    mirror "$T/xLuaTest" "$P/Assets/xLuaTest" || return
+    mirror "$T/StreamingAssets" "$P/Assets/StreamingAssets" || return
+    put "$T/xLuaTest.meta" "$T/StreamingAssets.meta" "$P/Assets"
+    put "$HERE/unit/Editor/"*.cs "$P/Assets/Editor"
+    rm -f "$P"/*.log
 
-    step gen batch "$UNITY" "$P" RunXLuaTests.Gen "$P/gen.log"
+    step gen batch "$P" RunXLuaTests.Gen "$P/gen.log"
     step "editor run" timeout 600 "$UNITY" -batchmode -projectPath "$P" -executeMethod RunXLuaTests.Run -logFile "$P/test.log"
 
     errors "$P/gen.log" "$P/test.log"
@@ -91,11 +147,13 @@ unit() {
 }
 
 consumer() {
-    local P="$WORK/consumer"
-    echo "=== consumer: a project that installs the package, three assemblies, IL2CPP player on Unity 6"
+    local P="$ROOT/consumer"
+    echo "=== consumer: a project that installs the package, three assemblies, IL2CPP player"
     mkdir -p "$P/Packages" "$P/ProjectSettings"
-    cp -r "$HERE/consumer/Assets" "$P/"
-    cat > "$P/Packages/manifest.json" <<EOF
+    # generated code goes away with this, the scene the build makes is kept
+    mirror "$HERE/consumer/Assets" "$P/Assets" "$P/Assets/Main.unity" "$P/Assets/Main.unity.meta" || return
+    local manifest
+    manifest=$(cat <<EOF
 {
   "dependencies": {
     "com.sanyoni.xlua": "file:$(cygpath -m "$REPO" 2>/dev/null || echo "$REPO")/src/xLua.Unity/Assets/xLua",
@@ -103,8 +161,12 @@ consumer() {
   }
 }
 EOF
-    step gen batch "$UNITY6" "$P" Build.Gen "$P/gen.log"
-    step "il2cpp build" batch "$UNITY6" "$P" BuildIl2cpp.Win "$P/build.log" -buildTarget StandaloneWindows64
+)
+    [ "$(cat "$P/Packages/manifest.json" 2>/dev/null)" = "$manifest" ] || echo "$manifest" > "$P/Packages/manifest.json"
+    rm -rf "$P/Build/WinIl2cpp" "$P"/*.log
+
+    step gen batch "$P" Build.Gen "$P/gen.log"
+    step "il2cpp build" batch "$P" BuildIl2cpp.Win "$P/build.log" -buildTarget StandaloneWindows64
     (cd "$P/Build/WinIl2cpp" 2>/dev/null && timeout 120 ./smoke.exe -batchmode -nographics -logFile player.log > /dev/null 2>&1)
 
     errors "$P/gen.log" "$P/build.log"
@@ -116,10 +178,12 @@ EOF
 
 for suite in $SUITES; do
     SUITE_OK=1
+    start=$SECONDS
     case "$suite" in
         hotfix|unit|consumer) "$suite" ;;
         *) fail "unknown suite: $suite" ;;
     esac
+    echo "-- $suite took $(( (SECONDS - start) / 60 ))m$(( (SECONDS - start) % 60 ))s"
     [ $SUITE_OK = 1 ] || FAILED_SUITES="$FAILED_SUITES $suite"
 done
 

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A [Hotfix] list naming a type of another assembly (Lib). The XLua.Hotfix weaver only injects
+    the types of the assembly it weaves, so the build must warn about the list. Only built, not
+    run: tests/run-dotnet.sh checks the build output for the warning.
+  -->
+  <PropertyGroup>
+    <AssemblyName>XLuaHotfixListTest</AssemblyName>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../../artifacts/nuget</RestoreAdditionalProjectSources>
+    <!-- packages of its own: the local package is rebuilt under the same version -->
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)obj/packages</RestorePackagesPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="HotfixList.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Lib/xLua.Tests.HotfixList.Lib.csproj" />
+    <PackageReference Include="XLua.Hotfix" Version="2.1.16" />
+  </ItemGroup>
+
+</Project>

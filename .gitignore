@@ -49,5 +49,7 @@ src/xLua.Native/luajit-2.1.0b2/src/luajit.lib
 /src/xLua.Hotfix.*/obj
 /tests/xLua.*/bin
 /tests/xLua.*/obj
+/tests/xLua.*/*/bin
+/tests/xLua.*/*/obj
 # written by tests/run-dotnet.sh
 /tests/xLua.*.GenCode/Gen

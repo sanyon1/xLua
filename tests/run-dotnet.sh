@@ -18,7 +18,7 @@ BIN="bin/$CONFIG/net472"
 FAILED=0
 
 # no node reuse: a build node that keeps running would keep the weaver task's file loaded
-build() { dotnet build "$1" -c "$CONFIG" -nologo -v q -clp:NoSummary -nodeReuse:false; }
+build() { local project="$1"; shift; dotnet build "$project" -c "$CONFIG" -nologo -v q -clp:NoSummary -nodeReuse:false "$@"; }
 fail() { echo "FAILED: $*"; FAILED=1; }
 
 echo "=== build: XLua.Core, tools, test programs without generated code"
@@ -36,7 +36,7 @@ for t in Tests UnitTests; do
 done
 
 echo "=== pack: XLua.Core and XLua.Hotfix into artifacts/nuget"
-rm -rf "$ROOT/artifacts/nuget" "$HERE/xLua.Tests.GenCode/obj/packages"
+rm -rf "$ROOT/artifacts/nuget" "$HERE/xLua.Tests.GenCode/obj/packages" "$HERE/xLua.Tests.HotfixList/obj/packages"
 for p in "$ROOT/src/xLua.Core/XLua.Core.csproj" "$ROOT/src/xLua.Hotfix.MSBuild/XLua.Hotfix.MSBuild.csproj"; do
     dotnet pack "$p" -c "$CONFIG" -nologo -v q -nodeReuse:false -o "$ROOT/artifacts/nuget"
 done
@@ -45,6 +45,13 @@ ls "$ROOT/artifacts/nuget"
 echo "=== build: test programs with generated code, hotfix woven by the XLua.Hotfix package"
 build "$HERE/xLua.Gen.Tests/xLua.Gen.Tests.sln"
 out="$HERE/xLua.Tests.GenCode/$BIN"
+
+echo "=== build: a [Hotfix] list naming a type of another assembly must warn"
+# no incremental build: the warning comes from weaving, which runs after an actual compile
+log=$(build "$HERE/xLua.Tests.HotfixList/xLua.Tests.HotfixList.csproj" --no-incremental 2>&1) || fail "xLua.Tests.HotfixList did not build"
+echo "$log" | grep "lists HotfixListTest.OtherTarget" | sort -u
+echo "$log" | grep -q "HotfixListConfig.hotfix lists HotfixListTest.OtherTarget of assembly HotfixListLib, which is not injected" \
+    || { echo "$log"; fail "no warning about the [Hotfix] list naming a type of another assembly"; }
 
 echo "=== run: XLuaTestGenCode"
 log=$(cd "$out" && ./XLuaTestGenCode.exe 2>&1) || fail "XLuaTestGenCode exited with $?"

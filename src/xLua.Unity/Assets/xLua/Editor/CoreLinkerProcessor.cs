@@ -15,8 +15,10 @@ using UnityEditor.UnityLinker;
 namespace XLua
 {
     // Much of XLua.Core is only ever reached from Lua, by name, so managed stripping would remove
-    // code that scripts rely on. A link.xml inside a package is not picked up, so the build is
-    // told here to keep the whole assembly.
+    // code that scripts rely on. XLua.Unity is called only by the engine (UnityPlatform.Install,
+    // which adds the Resources and StreamingAssets loaders), and nothing references the assembly,
+    // so stripping would drop it as a whole. A link.xml inside a package is not picked up, so the
+    // build is told here to keep both assemblies.
     class CoreLinkerProcessor : IUnityLinkerProcessor
     {
         public int callbackOrder { get { return 0; } }
@@ -25,7 +27,7 @@ namespace XLua
         {
             string path = Path.GetFullPath("Temp/XLuaCoreLink.xml");
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            File.WriteAllText(path, "<linker>\n    <assembly fullname=\"XLua.Core\" preserve=\"all\"/>\n</linker>\n");
+            File.WriteAllText(path, "<linker>\n    <assembly fullname=\"XLua.Core\" preserve=\"all\"/>\n    <assembly fullname=\"XLua.Unity\" preserve=\"all\"/>\n</linker>\n");
             return path;
         }
 

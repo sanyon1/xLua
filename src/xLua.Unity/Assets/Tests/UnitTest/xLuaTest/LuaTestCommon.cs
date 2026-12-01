@@ -31,7 +31,13 @@ public class LuaEnvSingleton  {
 [LuaCallCSharp]
 public class LuaTestCommon
 {
-#if     UNITY_IOS || UNITY_IPHONE
+    // the editor first: play mode writes into the project whatever the build target is
+#if     UNITY_EDITOR || UNITY_WSA
+    public static string resultPath = Application.dataPath + "/xLuaTest/";
+	public static string xxxtdrfilepath = Application.dataPath + "/StreamingAssets" + "/testxxx.tdr";
+	public static string xxxtdr2filepath = Application.dataPath + "/StreamingAssets" + "/testxxx2.tdr";
+	public static bool android_platform = false;
+#elif   UNITY_IOS || UNITY_IPHONE
     public static string resultPath = Application.persistentDataPath + "/";
 	public static string xxxtdrfilepath = Application.dataPath + "/Raw" + "/testxxx.tdr";
 	public static string xxxtdr2filepath = Application.dataPath + "/Raw" + "/testxxx2.tdr";
@@ -41,11 +47,6 @@ public class LuaTestCommon
 	public static string xxxtdrfilepath = Application.streamingAssetsPath + "/testxxx.tdr";
 	public static string xxxtdr2filepath = Application.streamingAssetsPath + "/testxxx2.tdr";
 	public static bool android_platform = true;
-#elif   UNITY_EDITOR || UNITY_WSA
-    public static string resultPath = Application.dataPath + "/xLuaTest/";
-	public static string xxxtdrfilepath = Application.dataPath + "/StreamingAssets" + "/testxxx.tdr";
-	public static string xxxtdr2filepath = Application.dataPath + "/StreamingAssets" + "/testxxx2.tdr";
-	public static bool android_platform = false;
 #elif   UNITY_STANDALONE || UNITY_WEBGL
     // players: the result files go to the folder the player can write to
     public static string resultPath = Application.persistentDataPath + "/";

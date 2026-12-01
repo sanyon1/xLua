@@ -95,6 +95,6 @@ Notes:
 - The package ships one Lua build (the native library in `Plugins`); other Lua versions are not
   covered.
 
-Last runs: 2026-12-01. Editor (hotfix suite) and .NET after the checks were added; editor unit
-suite after loading changed. Players (Win Mono, Win IL2CPP) before both, with 2022.3.0f1 and
-6000.0.23f1.
+Last runs: 2026-12-01. Editor (all suites, 2022.3.0f1 and 6000.0.23f1) and .NET after the checks
+were added. Players (Win Mono, Win IL2CPP) before the checks were added and before loading
+changed, with 2022.3.0f1 and 6000.0.23f1.

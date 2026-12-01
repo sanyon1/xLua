@@ -17,13 +17,16 @@ Without generated code, xLua reaches C# through reflection. `XLua.Core` does not
 
 ## Hotfix
 
-Run `XLuaHotfixInject` (`src/xLua.Tools.HotFixInject`) on assemblies built with generated code:
+Reference the `XLua.Hotfix` package next to `XLua.Core`. It is a build-only package: every build of the project (`dotnet build`, Visual Studio, Rider, CI) weaves hotfix support into the methods of `[Hotfix]` types right after compiling, so what you debug and what you publish run the same code. Nothing is added to the project's output. Generated code (see above) has to be part of the project, since the injected code calls its delegate bridges.
 
-```
-XLuaHotfixInject assembly_path xlua_assembly_path gencode_assembly_paths id_map_file_path [search_path ...]
+```xml
+<PackageReference Include="XLua.Core" Version="2.1.16" />
+<PackageReference Include="XLua.Hotfix" Version="2.1.16" PrivateAssets="all" />
 ```
 
-`xlua_assembly_path` is `XLua.Core.dll`, `gencode_assembly_paths` lists the assemblies that hold generated code, separated by `;`, and `id_map_file_path` should be an absolute path. For detailed usage, see the [Hotfix Operation Guide](../Doc/hotfix.md).
+Set the `XLuaHotfix` property to `false` to turn weaving off. Types can also be listed in a `[Hotfix]` static field or property of a static class, as `typeof(...)` in its initializer or getter, in the same assembly as the types. `HotfixFlag.IntKey` is not supported: such types are injected in the default mode. For detailed usage, see the [Hotfix Operation Guide](../Doc/hotfix.md).
+
+The packages are not published. `tests/run-dotnet.sh` packs them into `artifacts/nuget`; add that folder as a package source to use them.
 
 ## Memory Leak Checker
 
@@ -31,7 +34,7 @@ XLuaHotfixInject assembly_path xlua_assembly_path gencode_assembly_paths id_map_
 
 ## Building and Testing
 
-`xLua.sln` holds `XLua.Core`, the tools and the test programs. `tests/run-dotnet.sh` builds all of it, generates code for the test programs, builds them with it (`tests/xLua.Gen.Tests/xLua.Gen.Tests.sln`), injects hotfix and runs them. It needs the .NET SDK and runs on Windows x64.
+`xLua.sln` holds `XLua.Core`, the tools and the test programs. `tests/run-dotnet.sh` builds all of it, generates code for the test programs, packs `XLua.Core` and `XLua.Hotfix`, builds the test programs with the generated code and the packed `XLua.Hotfix` (`tests/xLua.Gen.Tests/xLua.Gen.Tests.sln`) and runs them. It needs the .NET SDK and runs on Windows x64.
 
 ## Quick Start
 

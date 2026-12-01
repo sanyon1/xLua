@@ -1,14 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    XLuaTest with the code XLuaGenerate made from XLuaTest.exe in ./Gen. The hotfix weaver runs as
-    part of this build (XLua.Hotfix.MSBuild), the way a NuGet consumer gets it.
-    tests/run-dotnet.sh does all of it.
+    XLuaTest with the code XLuaGenerate made from XLuaTest.exe in ./Gen. Hotfix support comes from
+    the XLua.Hotfix package, which tests/run-dotnet.sh packs into artifacts/nuget first, so the
+    weaver runs the way it does for a NuGet consumer.
   -->
   <PropertyGroup>
     <AssemblyName>XLuaTestGenCode</AssemblyName>
     <DefineConstants>$(DefineConstants);XLUA_GEN_CODE</DefineConstants>
-    <XLuaHotfixTaskAssembly>$(MSBuildThisFileDirectory)../../src/xLua.Hotfix.MSBuild/bin/$(Configuration)/netstandard2.0/XLua.Hotfix.MSBuild.dll</XLuaHotfixTaskAssembly>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../../artifacts/nuget</RestoreAdditionalProjectSources>
+    <!-- packages of its own: the local package is rebuilt under the same version -->
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)obj/packages</RestorePackagesPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,10 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- only to build the task first -->
-    <ProjectReference Include="../../src/xLua.Hotfix.MSBuild/XLua.Hotfix.MSBuild.csproj" ReferenceOutputAssembly="false" />
+    <PackageReference Include="XLua.Hotfix" Version="2.1.16" />
   </ItemGroup>
-
-  <Import Project="../../src/xLua.Hotfix.MSBuild/build/XLua.Hotfix.MSBuild.targets" />
 
 </Project>

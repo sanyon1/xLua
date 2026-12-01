@@ -16,6 +16,9 @@
 UnityVS
 /src/xLua.Unity/Assets/UnityVS.meta
 
+# packages tests/run-dotnet.sh packs
+/artifacts
+
 # Native build
 /build/intermediates
 *.o

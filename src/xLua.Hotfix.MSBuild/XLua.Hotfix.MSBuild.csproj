@@ -2,8 +2,12 @@
 
   <!--
     The .NET host of the hotfix weaver: an MSBuild task that weaves a project's assembly right
-    after it is compiled (build/XLua.Hotfix.MSBuild.targets), the way the Unity IL post processor
-    does it in Unity. Both build the weaver from the same files in the Unity package's CodeGen.
+    after it is compiled, the way the Unity IL post processor does it in Unity. Both build the
+    weaver from the same files in the Unity package's CodeGen.
+
+    Packed as XLua.Hotfix, a build-only package: build/XLua.Hotfix.targets, which NuGet imports
+    into the projects that reference the package, and the task with Cecil in tasks/. Nothing of it
+    is referenced by or copied to the project's output.
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
@@ -15,13 +19,26 @@
     <!-- MSBuild loads the task's dependencies (Cecil) from the task's own folder -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <NoWarn>CS0618;CS0649;CS0414;CS0168;CS0219</NoWarn>
+
+    <PackageId>XLua.Hotfix</PackageId>
+    <Version>2.1.16</Version>
+    <Description>xLua hotfix for .NET builds: weaves hotfix support into the methods of [Hotfix] types right after the project is compiled. Use it with XLua.Core.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/sanyon1/xLua</RepositoryUrl>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- Cecil travels inside the package, next to the task -->
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- a build-only package has no lib folder on purpose -->
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackTaskFiles</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="XLuaHotfixWeave.cs" />
     <Compile Include="../xLua.Unity/Assets/xLua/Editor/CodeGen/HotfixWeaver.cs" Link="HotfixWeaver.cs" />
     <Compile Include="../xLua.Unity/Assets/xLua/Editor/CodeGen/HotfixConfigReader.cs" Link="HotfixConfigReader.cs" />
-    <None Include="build/XLua.Hotfix.MSBuild.targets" />
+    <None Include="build/XLua.Hotfix.targets" Pack="true" PackagePath="build/" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,5 +46,11 @@
     <!-- provided by the MSBuild that runs the task -->
     <PackageReference Include="Microsoft.Build.Utilities.Core" Version="17.3.2" PrivateAssets="all" ExcludeAssets="runtime" />
   </ItemGroup>
+
+  <Target Name="PackTaskFiles">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(OutputPath)*.dll" PackagePath="tasks/$(TargetFramework)" />
+    </ItemGroup>
+  </Target>
 
 </Project>

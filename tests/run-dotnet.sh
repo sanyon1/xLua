@@ -35,7 +35,14 @@ for t in Tests UnitTests; do
     (cd "$src" && "$GENERATE" "$(basename "$exe")" "$gen/" "$src") | tail -1
 done
 
-echo "=== build: test programs with generated code, hotfix woven by the build"
+echo "=== pack: XLua.Core and XLua.Hotfix into artifacts/nuget"
+rm -rf "$ROOT/artifacts/nuget" "$HERE/xLua.Tests.GenCode/obj/packages"
+for p in "$ROOT/src/xLua.Core/XLua.Core.csproj" "$ROOT/src/xLua.Hotfix.MSBuild/XLua.Hotfix.MSBuild.csproj"; do
+    dotnet pack "$p" -c "$CONFIG" -nologo -v q -nodeReuse:false -o "$ROOT/artifacts/nuget"
+done
+ls "$ROOT/artifacts/nuget"
+
+echo "=== build: test programs with generated code, hotfix woven by the XLua.Hotfix package"
 build "$HERE/xLua.Gen.Tests/xLua.Gen.Tests.sln"
 out="$HERE/xLua.Tests.GenCode/$BIN"
 

@@ -829,38 +829,25 @@ namespace XLua
         }
 #endif
 
-        static AssemblyDefinition readAssembly(string assemblyPath)
+        // Cecil keeps the file of an assembly it read open. The one that gets injected is opened for
+        // writing too, so writeAssembly can save it back into the same file.
+        static AssemblyDefinition readAssembly(string assemblyPath, bool readWrite = false)
         {
-#if HOTFIX_SYMBOLS_DISABLE
-            return AssemblyDefinition.ReadAssembly(assemblyPath);
-#else
-            if (File.Exists(assemblyPath + ".mdb"))
-            {
-                var readerParameters = new ReaderParameters { ReadSymbols = true };
-                return AssemblyDefinition.ReadAssembly(assemblyPath, readerParameters);
-            }
-            else
-            {
-                return AssemblyDefinition.ReadAssembly(assemblyPath);
-            }
+            var readerParameters = new ReaderParameters { ReadWrite = readWrite };
+#if !HOTFIX_SYMBOLS_DISABLE
+            readerParameters.ReadSymbols = File.Exists(assemblyPath + ".mdb");
 #endif
+            return AssemblyDefinition.ReadAssembly(assemblyPath, readerParameters);
         }
 
-        static void writeAssembly(AssemblyDefinition assembly, string assemblyPath)
+        // assembly must come from readAssembly(path, true)
+        static void writeAssembly(AssemblyDefinition assembly)
         {
-#if HOTFIX_SYMBOLS_DISABLE
-            assembly.Write(assemblyPath);
-#else
-            if (File.Exists(assemblyPath + ".mdb"))
-            {
-                var writerParameters = new WriterParameters { WriteSymbols = true };
-                assembly.Write(assemblyPath, writerParameters);
-            }
-            else
-            {
-                assembly.Write(assemblyPath);
-            }
+            var writerParameters = new WriterParameters();
+#if !HOTFIX_SYMBOLS_DISABLE
+            writerParameters.WriteSymbols = assembly.MainModule.HasSymbols;
 #endif
+            assembly.Write(writerParameters);
         }
 
         // genAssemblyPaths: the assemblies holding generated code, separated by ';'
@@ -871,7 +858,7 @@ namespace XLua
             List<AssemblyDefinition> genAssemblies = new List<AssemblyDefinition>();
             try
             {
-                injectAssembly = readAssembly(injectAssemblyPath);
+                injectAssembly = readAssembly(injectAssemblyPath, true);
                 
                 // injected flag check
                 if (injectAssembly.MainModule.Types.Any(t => t.Name == "__XLUA_GEN_FLAG"))
@@ -907,7 +894,7 @@ namespace XLua
                 hotfix.OutputIntKeyMapper(new FileStream(idMapFilePath, FileMode.Create, FileAccess.Write));
                 File.Copy(idMapFilePath, idMapFilePath + "." + DateTime.Now.ToString("yyyyMMddHHmmssfff"));
 
-                writeAssembly(injectAssembly, injectAssemblyPath);
+                writeAssembly(injectAssembly);
                 Info(injectAssemblyPath + " inject finish!");
             }
             catch(Exception e)
@@ -916,13 +903,10 @@ namespace XLua
             }
             finally
             {
-                if (injectAssembly != null)
+                // releases the files Cecil keeps open
+                foreach (var assembly in new[] { injectAssembly, xluaAssembly }.Concat(genAssemblies).Where(a => a != null).Distinct())
                 {
-                    Clean(injectAssembly);
-                }
-                if (xluaAssembly != null)
-                {
-                    Clean(xluaAssembly);
+                    assembly.Dispose();
                 }
             }
         }
@@ -944,14 +928,6 @@ namespace XLua
             UnityEngine.Debug.LogError(info);
 #endif
         }
-
-        static void Clean(AssemblyDefinition assembly)
-		{
-			if (assembly.MainModule.SymbolReader != null)
-			{
-				assembly.MainModule.SymbolReader.Dispose();
-			}
-		}
 
         static OpCode[] ldargs = new OpCode[] { OpCodes.Ldarg_0, OpCodes.Ldarg_1, OpCodes.Ldarg_2, OpCodes.Ldarg_3 };
 

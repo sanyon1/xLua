@@ -22,9 +22,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="Mono.Cecil" HintPath="../lib/Mono.Cecil.dll" />
-    <Reference Include="Mono.Cecil.Mdb" HintPath="../lib/Mono.Cecil.Mdb.dll" />
-    <Reference Include="Mono.Cecil.Pdb" HintPath="../lib/Mono.Cecil.Pdb.dll" />
+    <!-- the Mdb, Pdb and Rocks assemblies come with it -->
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
   </ItemGroup>
 
 </Project>

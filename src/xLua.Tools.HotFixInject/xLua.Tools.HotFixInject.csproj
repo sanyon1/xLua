@@ -19,6 +19,7 @@
   <ItemGroup>
     <Compile Include="XLuaHotfixInject.cs" />
     <Compile Include="../xLua.Unity/Assets/xLua/Editor/Hotfix.cs" Link="Hotfix.cs" />
+    <Compile Include="../xLua.Unity/Assets/xLua/Editor/CodeGen/HotfixWeaver.cs" Link="HotfixWeaver.cs" />
   </ItemGroup>
 
   <ItemGroup>

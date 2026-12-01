@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The .NET host of the hotfix weaver: an MSBuild task that weaves a project's assembly right
+    after it is compiled (build/XLua.Hotfix.MSBuild.targets), the way the Unity IL post processor
+    does it in Unity. Both build the weaver from the same files in the Unity package's CodeGen.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>XLua.Hotfix.MSBuild</AssemblyName>
+    <RootNamespace>XLua.MSBuild</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- MSBuild loads the task's dependencies (Cecil) from the task's own folder -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <NoWarn>CS0618;CS0649;CS0414;CS0168;CS0219</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="XLuaHotfixWeave.cs" />
+    <Compile Include="../xLua.Unity/Assets/xLua/Editor/CodeGen/HotfixWeaver.cs" Link="HotfixWeaver.cs" />
+    <Compile Include="../xLua.Unity/Assets/xLua/Editor/CodeGen/HotfixConfigReader.cs" Link="HotfixConfigReader.cs" />
+    <None Include="build/XLua.Hotfix.MSBuild.targets" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <!-- provided by the MSBuild that runs the task -->
+    <PackageReference Include="Microsoft.Build.Utilities.Core" Version="17.3.2" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

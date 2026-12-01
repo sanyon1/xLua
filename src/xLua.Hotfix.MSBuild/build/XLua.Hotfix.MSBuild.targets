@@ -1,0 +1,19 @@
+<Project>
+
+  <!--
+    Weaves xLua hotfix support into the project's assembly right after it is compiled, before it
+    is copied to the output folder, so every build (dotnet build, Visual Studio, Rider, CI) and
+    everything built from it (publish, NativeAOT) has the same injected code.
+    Set XLuaHotfix to false to turn it off.
+  -->
+  <PropertyGroup>
+    <XLuaHotfixTaskAssembly Condition="'$(XLuaHotfixTaskAssembly)' == ''">$(MSBuildThisFileDirectory)../lib/netstandard2.0/XLua.Hotfix.MSBuild.dll</XLuaHotfixTaskAssembly>
+  </PropertyGroup>
+
+  <UsingTask TaskName="XLua.MSBuild.XLuaHotfixWeave" AssemblyFile="$(XLuaHotfixTaskAssembly)" />
+
+  <Target Name="XLuaHotfixWeave" AfterTargets="CoreCompile" Condition="'$(XLuaHotfix)' != 'false'">
+    <XLuaHotfixWeave Assembly="@(IntermediateAssembly->'%(FullPath)')" References="@(ReferencePath)" />
+  </Target>
+
+</Project>

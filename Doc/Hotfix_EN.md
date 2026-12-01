@@ -101,6 +101,8 @@ No generation of the adaptation delegate. The process code is directly injected 
 
 * IntKey
 
+**Not supported in this fork.** The hotfix weaver injects each assembly on its own, which cannot number the injection points of all assemblies in one array. A type marked IntKey is injected in the default mode with a build warning, `xlua.hotfix` patches it as usual, and `xlua.util.auto_id_map()` does nothing. The rest of this section describes the original mode.
+
 Instead of generating static fields, all injection points are managed centrally in an array.
 
 Advantages: Little effect on the text segment.

@@ -33,11 +33,6 @@ public static class MultiAsmSmoke
     static void Run()
     {
         var env = new LuaEnv();
-        env.AddLoader((ref string file) =>
-        {
-            string map = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), file + ".lua.txt");
-            return file.StartsWith("hotfix_id_map") && !Application.isEditor && System.IO.File.Exists(map) ? System.IO.File.ReadAllBytes(map) : null;
-        });
         Step("units", () =>
         {
             var names = string.Join(",", Array.ConvertAll(GenRegistry.GenAssemblies, a => a.GetName().Name));
@@ -76,6 +71,7 @@ public static class MultiAsmSmoke
             Check("hotfix.other assembly instance", t.Add(1, 2), 8);
             Check("hotfix.other assembly struct", t.Shift(new HfAsm.Pt(1, 1)).X, 2);
         });
+        // IntKey types, which are injected in the default mode now, with the IntKey user code unchanged
         Step("intkey", () =>
         {
             var a = new HfAsm.HfAsmIntKey();

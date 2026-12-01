@@ -56,12 +56,6 @@ public static class HotfixSmoke
     static void Run()
     {
         var env = new LuaEnv();
-        // A player build writes the IntKey id map during the build, after assets are packed, so read it from beside the executable.
-        env.AddLoader((ref string file) =>
-        {
-            string map = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "hotfix_id_map.lua.txt");
-            return file == "hotfix_id_map" && !Application.isEditor && System.IO.File.Exists(map) ? System.IO.File.ReadAllBytes(map) : null;
-        });
         var t = new HfTarget();
         Step("before", () =>
         {
@@ -112,6 +106,7 @@ public static class HotfixSmoke
             Check("delegates.listed", env.Global.Get<HfListed>("hf_mul")(6, 7), 42);
             Check("delegates.unlisted (matched by signature)", env.Global.Get<HfUnlisted>("hf_mul")(6, 7), 42);
         });
+        // IntKey types, which are injected in the default mode now, with the IntKey user code unchanged
         Step("intkey", () =>
         {
             var k = new HfIntKey();

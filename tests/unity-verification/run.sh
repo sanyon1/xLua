@@ -102,12 +102,11 @@ hotfix() {
     local P="$ROOT/hotfix"
     drop_cache_if_moved "$P"
     echo "=== hotfix: injection, hotfix calls and generated code spread over two assemblies"
-    (dotnet build "$REPO/src/xLua.Tools.HotFixInject/xLua.Tools.HotFixInject.csproj" -nologo -v q -o "$ROOT/injector" > "$ROOT/injector.log" 2>&1) || { fail "injector build, see $ROOT/injector.log"; return; }
     # the unit tests only compile in the editor, so they are left out
     sync_project "$P" "$UNITY_PROJECT/Assets/Tests" "$UNITY_PROJECT/Assets/Tests.meta" \
         "$P/Assets/HotfixSmoke" "$P/Assets/HotfixSmoke.meta" "$P/Assets/HfAsm" "$P/Assets/HfAsm.meta" \
         "$P/Assets/Editor" "$P/Assets/Editor.meta" || return
-    put "$ROOT/injector/"* "$P/Tools"
+    rm -rf "$P/Tools"     # the package injects by itself; no injector is installed in the project
     put "$HERE/hotfix/"*.cs "$P/Assets/HotfixSmoke"
     put "$HERE/hotfix/Editor/"*.cs "$P/Assets/Editor"
     mirror "$HERE/hotfix/HfAsm" "$P/Assets/HfAsm" "$P/Assets/HfAsm/XLuaGen" "$P/Assets/HfAsm/XLuaGen.meta" || return
@@ -118,8 +117,6 @@ hotfix() {
     step gen batch "$P" HotfixRunner.Gen "$P/gen.log"
     step "editor run" timeout 600 "$UNITY" -batchmode -projectPath "$P" -executeMethod HotfixRunner.Run -logFile "$P/test.log"
     step "il2cpp build" batch "$P" HotfixBuild.Il2cpp "$P/build.log"
-    # the IntKey id maps are written during the build, after the assets were packed
-    cp "$P"/Assets/xLua/Gen/Resources/hotfix_id_map*.lua.txt "$P/Build/hf/" 2>/dev/null
     (cd "$P/Build/hf" 2>/dev/null && timeout 60 ./hf.exe -batchmode -nographics -logFile player.log > /dev/null 2>&1)
 
     errors "$P/define.log" "$P/gen.log" "$P/test.log" "$P/build.log"
@@ -130,6 +127,8 @@ hotfix() {
         expect "$log" "HOTFIXTEST SUMMARY"; expect "$log" "MULTITEST SUMMARY"
         grep -h "TEST SUMMARY" "$log" 2>/dev/null | grep -qv " fail=0" && fail "$(basename "$log") reports failures"
     done
+    # IntKey is not supported any more: the weaver says so when it injects HfIntKey in the default mode
+    grep -qF "HfIntKey: HotfixFlag.IntKey is no longer supported" "$P"/*.log || fail "no warning about HotfixFlag.IntKey"
 }
 
 unit() {

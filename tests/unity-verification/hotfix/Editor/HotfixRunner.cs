@@ -25,11 +25,11 @@ public static class HotfixRunner
         CSObjectWrapEditor.Generator.GenAll();
     }
 
+    // Nothing is injected here: the IL post processor of the package weaves every compiled
+    // assembly, so play mode runs the same code a player does.
     public static void Run()
     {
-#if HOTFIX_ENABLE
-        XLua.Hotfix.HotfixInject();
-#else
+#if !HOTFIX_ENABLE
         Debug.Log("HOTFIXTEST HOTFIX_ENABLE not defined");
 #endif
         SessionState.SetBool(Key, true);

@@ -99,6 +99,7 @@ namespace XLua
         IgnoreProperty = 4,
         IgnoreNotPublic = 8,
         Inline = 16,
+        [Obsolete("Not supported any more: an IntKey type is injected in the default mode and patched with xlua.hotfix as usual.")]
         IntKey = 32,
         AdaptByDelegate = 64,
         IgnoreCompilerGenerated = 128,

@@ -23,8 +23,7 @@ The package is verified with **2022.3.0f1**, the oldest supported editor, and **
 it for those two editors, or for the versions given, one after the other, and prints a table of
 the results. The editors are looked up under the Unity Hub (`HUB_EDITORS`, default
 `C:\Program Files\Unity\Hub\Editor`). Every editor needs the Windows IL2CPP module, and IL2CPP needs Visual
-Studio with the "Desktop development with C++" workload and a Windows SDK. `hotfix` also needs
-the .NET SDK to build the injector.
+Studio with the "Desktop development with C++" workload and a Windows SDK.
 
 The projects live in `WORK/<editor version>/<suite>` and are kept between runs. `WORK` defaults
 to a folder next to the repository, outside it: `<repository>.verification` (for
@@ -62,10 +61,11 @@ exits with 1 when any editor had a failed suite.
 
 The xLua unit tests only compile in the editor, so `hotfix` leaves them out of its project.
 
-## Injector
+## Hotfix injection
 
-`run.sh` builds `XLuaHotfixInject.exe` from the current sources with
-`src/xLua.Tools.HotFixInject`. Unity looks for it in `./Tools` of the project being injected;
-`run.sh` puts it there for the `hotfix` suite.
+Nothing is injected by the suite. The package's IL post processor (`Editor/CodeGen`,
+assembly `Unity.XLua.CodeGen`) weaves every assembly Unity compiles when `HOTFIX_ENABLE` is
+defined, so `hotfix` checks that play mode and the player behave the same without any injection
+step or injector installed in the project.
 
 The same programs outside Unity are checked by `tests/run-dotnet.sh`.

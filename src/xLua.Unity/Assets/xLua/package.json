@@ -5,6 +5,9 @@
   "description": "Lua programming solution for C#. Fork of Tencent/xLua packaged for the Unity Package Manager, with generated code compiled outside the XLua assembly.",
   "unity": "2022.3",
   "license": "MIT",
+  "dependencies": {
+    "com.unity.nuget.mono-cecil": "1.11.4"
+  },
   "keywords": [
     "lua",
     "scripting",

@@ -77,8 +77,13 @@ local function loadpackage(...)
     end
 end
 
+-- For the IntKey mode, which is no longer injected: IntKey types are injected in the default mode,
+-- so without an id map xlua.hotfix is left as it is and patches them directly.
 local function auto_id_map()
-    local hotfix_id_map = require 'hotfix_id_map'
+    local found, hotfix_id_map = pcall(require, 'hotfix_id_map')
+    if not found then
+        return
+    end
     local org_hotfix = xlua.hotfix
     xlua.hotfix = function(cs, field, func)
         local map_info_of_type = hotfix_id_map[typeof(cs):ToString()]

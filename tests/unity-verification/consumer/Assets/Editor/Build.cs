@@ -32,7 +32,7 @@ public static class Build
     {
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone, ScriptingImplementation.Mono2x);
         PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Standalone, ManagedStrippingLevel.High);
-        var report = BuildPipeline.BuildPlayer(Scene(), "Build/Win/smoke.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
+        var report = BuildPipeline.BuildPlayer(Scene(), "Build/WinMono/smoke.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
         Debug.Log("BUILD_RESULT=" + report.summary.result + " errors=" + report.summary.totalErrors);
         if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
     }

@@ -16,7 +16,10 @@ public static class HotfixRunner
 
     public static void SetDefine()
     {
-        PlayerSettings.SetScriptingDefineSymbolsForGroup(BuildTargetGroup.Standalone, "HOTFIX_ENABLE");
+        foreach (var group in new[] { BuildTargetGroup.Standalone, BuildTargetGroup.Android, BuildTargetGroup.WebGL })
+        {
+            PlayerSettings.SetScriptingDefineSymbolsForGroup(group, "HOTFIX_ENABLE");
+        }
         AssetDatabase.SaveAssets();
     }
 

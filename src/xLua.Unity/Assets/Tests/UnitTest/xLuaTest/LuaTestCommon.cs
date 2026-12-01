@@ -57,6 +57,12 @@ public class LuaTestCommon
 	public static string xxxtdrfilepath = Application.dataPath + "/StreamingAssets" + "/testxxx.tdr";
 	public static string xxxtdr2filepath = Application.dataPath + "/StreamingAssets" + "/testxxx2.tdr";
 	public static bool android_platform = false;
+#elif   UNITY_STANDALONE || UNITY_WEBGL
+    // players: the result files go to the folder the player can write to
+    public static string resultPath = Application.persistentDataPath + "/";
+	public static string xxxtdrfilepath = Application.streamingAssetsPath + "/testxxx.tdr";
+	public static string xxxtdr2filepath = Application.streamingAssetsPath + "/testxxx2.tdr";
+	public static bool android_platform = false;
 #elif XLUA_GENERAL
     public static string resultPath = ".";
     public static bool android_platform = false;

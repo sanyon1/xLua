@@ -52,8 +52,11 @@ namespace Game
                 sb.AppendLine("result=FAIL");
                 sb.AppendLine(e.ToString());
             }
+            // the log first: run.sh reads it on Android and WebGL, which have no folder next to the player
+            Debug.Log("SMOKE\n" + sb);
+#if UNITY_STANDALONE
             File.WriteAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), "smoke.txt"), sb.ToString());
-            Debug.Log(sb.ToString());
+#endif
             Application.Quit();
         }
     }

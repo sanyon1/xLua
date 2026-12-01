@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs run.sh with several Unity editors, one after the other, and prints a table of the results.
 #
-#   [WORK=<dir>] [SUITES="hotfix unit consumer"] [FRESH=1] ./run-matrix.sh [version ...]
+#   [WORK=<dir>] [SUITES="hotfix unit consumer"] [PLATFORMS="editor ..."] [FRESH=1] ./run-matrix.sh [version ...]
 #
 # Without versions, the verified editors run: the oldest supported one and Unity 6 (VERIFIED
 # below). The editors are looked up in HUB_EDITORS (default: C:\Program Files\Unity\Hub\Editor).

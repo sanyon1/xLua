@@ -19,9 +19,9 @@ with the verified editors (2022.3.0f1, 6000.0.23f1); .NET by `tests/run-dotnet.s
 | ID | Feature | Tested by |
 |---|---|---|
 | F01 | Run Lua: `LuaEnv`, `DoString`, globals | unit tests |
-| F02 | `require` through loaders the user adds (`LuaEnv.AddLoader`) | unit tests |
-| F03 | Loaders the package adds in Unity (Resources, StreamingAssets) | unit tests (they load their scripts this way) |
-| F04 | `xlua.util` (the Lua helpers the package ships) | - |
+| F02 | `require` through loaders the program adds (`LuaEnv.AddLoader(ILuaLoader)`), asked in the order they were added; `SignatureLoader` | unit tests (the test loader, loader order); `SignatureLoader`: - |
+| F03 | `.lua` files imported as text assets in Unity (`LuaImporter`); binary content refused | unit tests load their `.lua` files from Resources; refusing binary: - |
+| F04 | Modules xLua ships (`xlua.util`, `xlua.perf.memory`, `xlua.perf.profiler`), found without a loader (embedded in XLua.Core) | - |
 | F05 | Lua calls C# by reflection | unit tests (`luaCallCsReflect`) |
 | F06 | Lua calls C# through generated code | unit tests (`luaCallCs`), consumer |
 | F07 | C# calls Lua through delegates (`[CSharpCallLua]`) | unit tests, consumer |
@@ -47,8 +47,8 @@ with the verified editors (2022.3.0f1, 6000.0.23f1); .NET by `tests/run-dotnet.s
 | ID | Editor | Win Mono | Win IL2CPP | Android | WebGL | .NET |
 |---|---|---|---|---|---|---|
 | F01 | ✅ | ✅ | ✅ | ⏳ | ❌ | ✅ |
-| F02 | ✅ | ✅ | ✅ | ⏳ | ❌ | ✅ |
-| F03 | ✅ | ✅ | ✅ | ⏳ | ❌ | — |
+| F02 | ⏳ | ⏳ | ⏳ | ⏳ | ❌ | ⏳ |
+| F03 | ⏳ | ⏳ | ⏳ | ⏳ | ❌ | — |
 | F04 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | F05 | ✅ | ✅ | ✅ | ⏳ | ❌ | ✅ |
 | F06 | ✅ | ✅ | ✅ | ⏳ | ❌ | ✅ |
@@ -72,6 +72,7 @@ with the verified editors (2022.3.0f1, 6000.0.23f1); .NET by `tests/run-dotnet.s
 
 Notes:
 
+- F02, F03: loading changed (xLua has no loaders of its own; `.lua` files, `ILuaLoader`) after the last full run; they are ⏳ until the suites run again. The other ✅ also rely on the new test loader.
 - F11: the unit tests pass some `[GCOptimize]` structs; nothing checks that no GC allocation happens.
 - F12 on .NET: the test programs are a single assembly.
 - F13 on .NET: only `Calc.Add` is patched.

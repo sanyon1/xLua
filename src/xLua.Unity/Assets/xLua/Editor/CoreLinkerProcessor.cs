@@ -16,7 +16,7 @@ namespace XLua
 {
     // Much of XLua.Core is only ever reached from Lua, by name, so managed stripping would remove
     // code that scripts rely on. XLua.Unity is called only by the engine (UnityPlatform.Install,
-    // which adds the Resources and StreamingAssets loaders), and nothing references the assembly,
+    // which routes print to the Unity log and checks destroyed objects), and nothing references it,
     // so stripping would drop it as a whole. A link.xml inside a package is not picked up, so the
     // build is told here to keep both assemblies.
     class CoreLinkerProcessor : IUnityLinkerProcessor

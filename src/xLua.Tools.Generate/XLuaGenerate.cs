@@ -77,7 +77,7 @@ namespace XLua
                 LuaRegister = LoadTemplate("LuaRegister", "LuaRegister.tpl.txt"),
                 LuaWrapPusher = LoadTemplate("LuaWrapPusher", "LuaWrapPusher.tpl.txt"),
                 PackUnpack = LoadTemplate("PackUnpack", "PackUnpack.tpl.txt"),
-                TemplateCommon = LoadTemplate("TemplateCommon", "TemplateCommon.lua.txt"),
+                TemplateCommon = LoadTemplate("TemplateCommon", "TemplateCommon.lua"),
             }, allTypes);
         }
     }

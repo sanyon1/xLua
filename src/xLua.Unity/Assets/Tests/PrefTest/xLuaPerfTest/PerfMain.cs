@@ -43,6 +43,7 @@ public class PerfMain : MonoBehaviour {
         var start = Time.realtimeSinceStartup;
         var startMem = System.GC.GetTotalMemory(true);
         luaenv = new LuaEnv();
+        luaenv.AddLoader(new XLuaTest.ResourcesLuaLoader());
         Debug.Log("start cost: " + (Time.realtimeSinceStartup - start));
         var endMem = System.GC.GetTotalMemory(true);
         Debug.Log("startMem: " + startMem + ", endMem: " + endMem + ", " + "cost mem: " + (endMem - startMem));

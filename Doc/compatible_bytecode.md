@@ -34,7 +34,7 @@ pause
 
 ## 3、加载字节码
 
-通过 CustomLoader 加载即可，CustomLoader 的详细情况请看教程。这个步骤常犯的错误是用某种Encoding去加载二进制文件，这会破坏lua字节码文件格式。谨记得以二进制方式加载。
+通过 loader（ILuaLoader）加载即可，loader 的详细情况请看教程。在Unity里字节码文件请使用.bytes后缀。这个步骤常犯的错误是用某种Encoding去加载二进制文件，这会破坏lua字节码文件格式。谨记得以二进制方式加载。
 
 ## PS: OpCode修改
 

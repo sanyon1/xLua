@@ -22,7 +22,9 @@ For example:
    See the full code in the XLua\Tutorial\LoadLuaScript\ByFile directory.
 
    The require actually calls the loaders one by one to load the file. The loading process stops if one loader succeeds. If all loaders fail, no file found will be reported. 
-In addition to native loaders, xLua also adds loaders loaded from the Resource. Note that because the Resource supports only  limited numbers of extensions, the Lua file under Resources must be added the txt extension (see the attached example).
+xLua has no loader of its own for files, Resources, Addressables or any other storage: the program adds the loaders that fit where it keeps its scripts (see 3. below). Only the Lua modules xLua ships, such as `xlua.util`, are found without one. The example adds a loader that reads Resources (`Examples/ResourcesLuaLoader.cs`).
+
+   Lua files keep the `.lua` extension. In Unity the package imports `.lua` files as TextAssets, so they can be loaded like any text asset. A `.lua` file has to be UTF-8 text; binary Lua (precompiled bytecode, signed files) goes in `.bytes` files.
 
    The recommended way to load Lua scripts is as follows: Ensure the entire program is a DoString ("require 'main'"). Then, load other scripts in main.lua (like executing the Lua script's command line: lua main.lua).
 
@@ -30,12 +32,15 @@ In addition to native loaders, xLua also adds loaders loaded from the Resource. 
 
 3. Customized loaders
 
-   It’s simple to customize loaders on xLua. Only one interface is involved:
+   A loader is a class implementing one interface:
 
-       public delegate byte[] CustomLoader(ref string filepath);
-       public void LuaEnv.AddLoader(CustomLoader loader)
+       public interface ILuaLoader
+       {
+           bool TryLoad(string moduleName, out byte[] chunk, out string chunkName);
+       }
+       public void LuaEnv.AddLoader(ILuaLoader loader)
 
-   With the AddLoader, you can register a callback. Its parameter is a string. When calling require in the Lua code, the parameter will be transparently transferred to the callback, which can load the specified files based on this parameter. If debugging support is required, you need to modify the filepath to a real path and transfer it. The returned value of this callback is a byte array. Null means the loader is not found. Otherwise, the content of the Lua file is returned. 
+   When Lua code calls require, the loaders are asked in the order they were added, after the modules xLua ships. moduleName is the name given to require, such as `"game.ui.main"`; how it maps to a file, an asset or an address is up to the loader. A loader that has the module returns true with the Lua code in chunk (UTF-8 source or bytecode) and in chunkName the name Lua shows in error messages and stack traces, which a debugger uses to find the source: the path of the file, the path of the asset, or the address. null means the module name. A loader that does not have the module returns false, and require asks the next one. 
 Can IIPS IFS be loaded? Yes. Write a loader to call IIPS interface to read the content of the file. Can encrypted files be loaded? Yes, write the loader to read the file and return it after decrypting it. 
 See the complete example in the XLua\Tutorial\LoadLuaScript\Loader directory.
 

@@ -1,7 +1,6 @@
 ﻿using UnityEngine;
 using System.Collections;
 using XLua;
-using System.IO;
 
 namespace XLuaTest
 {
@@ -13,34 +12,10 @@ namespace XLuaTest
         void Start()
         {
             LuaEnv luaenv = new LuaEnv();
-#if UNITY_EDITOR
-            luaenv.AddLoader(new SignatureLoader(PUBLIC_KEY, (ref string filepath) =>
-            {
-                filepath = Application.dataPath + "/XLua/Examples/10_SignatureLoader/" + filepath.Replace('.', '/') + ".lua";
-                if (File.Exists(filepath))
-                {
-                    return File.ReadAllBytes(filepath);
-                }
-                else
-                {
-                    return null;
-                }
-            }));
-#else //为了让手机也能测试
-        luaenv.AddLoader(new SignatureLoader(PUBLIC_KEY, (ref string filepath) =>
-        {
-            filepath = filepath.Replace('.', '/') + ".lua";
-            TextAsset file = (TextAsset)Resources.Load(filepath);
-            if (file != null)
-            {
-                return file.bytes;
-            }
-            else
-            {
-                return null;
-            }
-        }));
-#endif
+            // SignatureLoader checks what another loader found. The signed files are binary, so
+            // they are .bytes files in Resources (Unity keeps every byte of those); the sources
+            // and the keys are in otherfiles.
+            luaenv.AddLoader(new SignatureLoader(PUBLIC_KEY, new ResourcesLuaLoader()));
             luaenv.DoString(@"
             require 'signatured1'
             require 'signatured2'

@@ -147,17 +147,25 @@ namespace CSObjectWrapEditor
                 TemplateCommon = { name = template_ref.TemplateCommon.name, text = template_ref.TemplateCommon.text },
             };
 #endif
-            luaenv.AddLoader((ref string filepath) =>
+            luaenv.AddLoader(new TemplateCommonLoader());
+        }
+
+        // The templates require "TemplateCommon", the helpers they share. It reads templateRef when
+        // asked: XLuaGenerate sets the templates after this class is initialized.
+        class TemplateCommonLoader : ILuaLoader
+        {
+            public bool TryLoad(string moduleName, out byte[] chunk, out string chunkName)
             {
-                if (filepath == "TemplateCommon")
+                chunk = null;
+                chunkName = null;
+                if (moduleName != "TemplateCommon")
                 {
-                    return Encoding.UTF8.GetBytes(templateRef.TemplateCommon.text);
+                    return false;
                 }
-                else
-                {
-                    return null;
-                }
-            });
+                chunk = Encoding.UTF8.GetBytes(templateRef.TemplateCommon.text);
+                chunkName = templateRef.TemplateCommon.name;
+                return true;
+            }
         }
 
         static bool IsOverride(MethodBase method)

@@ -17,9 +17,7 @@ public class LuaEnvSingletonForTest  {
 			if(instance == null)
 			{
 				instance = new LuaEnv();
-#if XLUA_GENERAL
-                LuaEnvSingleton.AddUnitTestPath(instance);
-#endif
+                instance.AddLoader(new TestLuaLoader());
             }
 			
 			return instance;
@@ -320,30 +318,36 @@ public class TCForTestCSCallLua{
 		resultStruct.result = result;
 	}
 
-	public byte[] AddLoader1(ref string filename)
+	// Loaders that hold their scripts in memory.
+	class ScriptLoader : ILuaLoader
 	{
-		if (filename == "InMemory")
+		readonly Dictionary<string, string> scripts;
+
+		public ScriptLoader(Dictionary<string, string> scripts)
 		{
-			string script = "return {ccc = 9999}";
-			return System.Text.Encoding.UTF8.GetBytes(script);
+			this.scripts = scripts;
 		}
-		return null;
+
+		public bool TryLoad(string moduleName, out byte[] chunk, out string chunkName)
+		{
+			string script;
+			chunk = scripts.TryGetValue(moduleName, out script) ? System.Text.Encoding.UTF8.GetBytes(script) : null;
+			chunkName = null;
+			return chunk != null;
+		}
 	}
 
-	public byte[] AddLoader2(ref string filename)
+	static readonly ILuaLoader AddLoader1 = new ScriptLoader(new Dictionary<string, string>
 	{
-		if (filename == "InFile") {
-			string script = "filestring = 'addloader2'";
-			return System.Text.Encoding.UTF8.GetBytes (script);
-		} else if (filename == "other") {
-			string script = "error('filename is error')";
-			return System.Text.Encoding.UTF8.GetBytes (script);
-		} else if (filename == "error_lua") {
-			string script = "maths:abs(-10)";
-			return System.Text.Encoding.UTF8.GetBytes (script);
-		}
-		return null;
-	}
+		{ "InMemory", "return {ccc = 9999}" },
+	});
+
+	static readonly ILuaLoader AddLoader2 = new ScriptLoader(new Dictionary<string, string>
+	{
+		{ "InFile", "filestring = 'addloader2'" },
+		{ "other", "error('filename is error')" },
+		{ "error_lua", "maths:abs(-10)" },
+	});
 
 	public string listToString(List<int> a)
 	{
@@ -510,13 +514,18 @@ public class TCForTestCSCallLua{
 		TestResult result;
 		try  
 		{  
+			// Lua files are .lua now (an importer of the package makes them text assets)
 			luaEnv.DoString ("require 'E'");
-			setResult(false, "E.lua in Resources path, but be loaded, no exception be raised.", out result);
-		}  
+			string strFile = luaEnv.Global.Get<string> ("strFile");
+			if (strFile == "E.lua") {
+				setResult (true, "pass" , out result);
+			} else {
+				setResult (false, "require 'E' should run E.lua, but strFile=" + strFile, out result);
+			}
+		}
 		catch(Exception e)
-		{  
-			setResult (true, "pass" , out result);
-			LOG (e.Message);
+		{
+			setResult (false, "E.lua should be loaded: " + e.Message, out result);
 		}
 		
 		LOG (caseName + result.ToString());
@@ -648,23 +657,25 @@ public class TCForTestCSCallLua{
 		string caseName = "testAddLoader2LoadLua_Step_7: ";
 		LOG ("*************" + caseName);
 		TestResult result;
-		try  
-		{  
-			luaEnv.AddLoader(AddLoader2);
-            luaEnv.DoString(@"package.loaded['InFil'] = nil");
-			luaEnv.DoString("require('InFile')");
+		// Loaders are asked in the order they were added: both have LoaderOrder, the first one wins.
+		string filestring = null;
+		try
+		{
+			luaEnv.AddLoader(new ScriptLoader(new Dictionary<string, string> { { "LoaderOrder", "filestring = 'first'" } }));
+			luaEnv.AddLoader(new ScriptLoader(new Dictionary<string, string> { { "LoaderOrder", "filestring = 'second'" } }));
+			luaEnv.DoString("require('LoaderOrder')");
+			filestring = luaEnv.Global.Get<string> ("filestring");
 			setResult (true, "pass", out result);
-		}  
+		}
 		catch(Exception e)
-		{  
+		{
 			setResult(false, e.Message , out result);
 		}
-		string filestring = luaEnv.Global.Get<string> ("filestring");
-        if (filestring != "addloader2")
+        if (filestring != "first")
         {
-            setResult(false, "shoulde load loader defined, but loadfile in Resources.", out result);
+            setResult(false, "should load LoaderOrder with the loader added first, but filestring=" + filestring, out result);
 		}
-		LuaTestCommon.Log ("InFile.filestring=" + filestring);
+		LuaTestCommon.Log ("LoaderOrder.filestring=" + filestring);
 		
 		LOG (caseName + result.ToString());
 		return result;

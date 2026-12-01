@@ -233,7 +233,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9173d38911503c4a9a371b0760bdd15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  luaScript: {fileID: 4900000, guid: 7cfed86298c2da543b693ffd8436367a, type: 3}
+  luaScript: {fileID: 9027929339269108002, guid: 7cfed86298c2da543b693ffd8436367a, type: 3}
   injections:
   - name: lightObject
     value: {fileID: 1609897899}

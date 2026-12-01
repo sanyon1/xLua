@@ -11,6 +11,7 @@
     <Compile Include="$(XLuaUnitTestSrc)xLuaTest/**/*.cs" LinkBase="xLuaTest" />
     <None Include="$(XLuaUnitTestSrc)StreamingAssets/**/*" Exclude="$(XLuaUnitTestSrc)StreamingAssets/**/*.meta" LinkBase="UnitTest/StreamingAssets" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(XLuaUnitTestSrc)xLuaTest/CSharpCallLua/Resources/*" Exclude="$(XLuaUnitTestSrc)xLuaTest/CSharpCallLua/Resources/*.meta" LinkBase="UnitTest/xLuaTest/CSharpCallLua/Resources" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(XLuaUnitTestSrc)xLuaTest/Resources/**/*" Exclude="$(XLuaUnitTestSrc)xLuaTest/Resources/**/*.meta" LinkBase="UnitTest/xLuaTest/Resources" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

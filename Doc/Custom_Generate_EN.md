@@ -32,7 +32,7 @@ require "TemplateCommon"
 </linker>
 ~~~
 
-TemplateCommon has some predefined functions that can be used (for example ForEachCsList). You can search in TemplateCommon.lua.txt of the project to see which functions are available. For ordinary Lua, you can write one.
+TemplateCommon has some predefined functions that can be used (for example ForEachCsList). You can search in TemplateCommon.lua of the project to see which functions are available. For ordinary Lua, you can write one.
 
 ## API
 

@@ -99,7 +99,7 @@ namespace XLua
                 TemplateEngine.LuaTemplate.OpenLib(rawL);
 
                 AddSearcher(StaticLuaCallbacks.LoadBuiltinLib, 2); // just after the preload searcher
-                AddSearcher(StaticLuaCallbacks.LoadFromCustomLoaders, 3);
+                AddSearcher(StaticLuaCallbacks.LoadFromLoaders, 3);
                 DoString(init_xlua, "Init");
                 init_xlua = null;
 
@@ -577,15 +577,17 @@ namespace XLua
             end
             ";
 
-        public delegate byte[] CustomLoader(ref string filepath);
+        // The modules xLua ships (xlua.*) come first, then the loaders the host added, in order.
+        internal List<ILuaLoader> loaders = new List<ILuaLoader>() { EmbeddedLuaLoader.Instance };
 
-        internal List<CustomLoader> customLoaders = new List<CustomLoader>();
-
-        //loader : CustomLoader， filepath参数：（ref类型）输入是require的参数，如果需要支持调试，需要输出真实路径。
-        //                        返回值：如果返回null，代表加载该源下无合适的文件，否则返回UTF8编码的byte[]
-        public void AddLoader(CustomLoader loader)
+        // Adds a loader require asks after the ones added before it. See ILuaLoader.
+        public void AddLoader(ILuaLoader loader)
         {
-            customLoaders.Add(loader);
+            if (loader == null)
+            {
+                throw new ArgumentNullException("loader");
+            }
+            loaders.Add(loader);
         }
 
         internal Dictionary<string, LuaCSFunction> buildin_initer = new Dictionary<string, LuaCSFunction>();

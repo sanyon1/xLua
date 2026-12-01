@@ -22,7 +22,9 @@
     完整代码见XLua\Tutorial\LoadLuaScript\ByFile目录
 
     require实际上是调一个个的loader去加载，有一个成功就不再往下尝试，全失败则报文件找不到。
-    目前xLua除了原生的loader外，还添加了从Resource加载的loader，需要注意的是因为Resource只支持有限的后缀，放Resources下的lua文件得加上txt后缀（见附带的例子）。
+    xLua本身不提供从文件、Resources、Addressables等位置加载的loader，由程序根据脚本的存放位置自行添加loader（见下面第3点）。只有xLua自带的lua模块（如xlua.util）不需要loader。例子里添加了一个从Resources加载的loader（Examples/ResourcesLuaLoader.cs）。
+
+    lua文件使用.lua后缀。在Unity里，本包会把.lua文件导入为TextAsset，可以像其他文本资源一样加载。.lua文件必须是UTF-8文本；二进制的lua（预编译字节码、签名后的文件）请使用.bytes后缀。
 
     建议的加载Lua脚本方式是：整个程序就一个DoString("require 'main'")，然后在main.lua加载其它脚本（类似lua脚本的命令行执行：lua main.lua）。
 
@@ -32,10 +34,13 @@
 
     在xLua加自定义loader是很简单的，只涉及到一个接口：
 
-        public delegate byte[] CustomLoader(ref string filepath);
-        public void LuaEnv.AddLoader(CustomLoader loader)
+        public interface ILuaLoader
+        {
+            bool TryLoad(string moduleName, out byte[] chunk, out string chunkName);
+        }
+        public void LuaEnv.AddLoader(ILuaLoader loader)
 
-    通过AddLoader可以注册个回调，该回调参数是字符串，lua代码里头调用require时，参数将会透传给回调，回调中就可以根据这个参数去加载指定文件，如果需要支持调试，需要把filepath修改为真实路径传出。该回调返回值是一个byte数组，如果为空表示该loader找不到，否则则为lua文件的内容。
+    lua代码里调用require时，xLua先查找自带的模块，再按添加顺序询问通过AddLoader添加的loader。moduleName是require的参数（如"game.ui.main"），如何映射到文件、资源或地址由loader决定。找到模块的loader返回true，chunk为lua代码（UTF-8源码或字节码），chunkName为lua在报错信息和堆栈中显示、调试器用来找到源码的名字（文件路径、资源路径或地址；为null时使用模块名）。找不到时返回false，require继续询问下一个loader。
     有了这个就简单了，用IIPS的IFS？没问题。写个loader调用IIPS的接口读文件内容即可。文件已经加密？没问题，自己写loader读取文件解密后返回即可。。。
     完整示例见XLua\Tutorial\LoadLuaScript\Loader
 

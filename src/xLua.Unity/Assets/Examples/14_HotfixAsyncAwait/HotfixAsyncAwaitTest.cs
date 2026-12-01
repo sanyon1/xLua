@@ -94,7 +94,14 @@ namespace XLuaTest
         public TextAsset MyTask1Lua;
         public TextAsset MyTask2Lua;
 
-        internal static LuaEnv luaEnv = new LuaEnv(); //all lua behaviour shared one luaenv only!
+        internal static LuaEnv luaEnv = NewLuaEnv(); //all lua behaviour shared one luaenv only!
+
+        static LuaEnv NewLuaEnv()
+        {
+            var env = new LuaEnv();
+            env.AddLoader(new ResourcesLuaLoader());
+            return env;
+        }
 
         [ContextMenu("DoHotfix Method1")]
         public void DoHotfixMethod1()

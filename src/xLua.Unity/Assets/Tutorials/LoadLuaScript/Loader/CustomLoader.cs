@@ -19,16 +19,26 @@ namespace Tutorial
         void Start()
         {
             luaenv = new LuaEnv();
-            luaenv.AddLoader((ref string filename) =>
-            {
-                if (filename == "InMemory")
-                {
-                    string script = "return {ccc = 9999}";
-                    return System.Text.Encoding.UTF8.GetBytes(script);
-                }
-                return null;
-            });
+            luaenv.AddLoader(new InMemoryLoader());
             luaenv.DoString("print('InMemory.ccc=', require('InMemory').ccc)");
+        }
+
+        // A loader is any class implementing ILuaLoader: it gets the module name require was
+        // called with and gives back the Lua code, or false when it does not have that module.
+        class InMemoryLoader : ILuaLoader
+        {
+            public bool TryLoad(string moduleName, out byte[] chunk, out string chunkName)
+            {
+                chunk = null;
+                chunkName = null;
+                if (moduleName != "InMemory")
+                {
+                    return false;
+                }
+                chunk = System.Text.Encoding.UTF8.GetBytes("return {ccc = 9999}");
+                chunkName = "InMemory";
+                return true;
+            }
         }
 
         // Update is called once per frame

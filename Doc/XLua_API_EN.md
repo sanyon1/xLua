@@ -55,15 +55,15 @@ Description:
     This clears Lua's LuaBase objects that have not been manually released (for example LuaTable, LuaFunction), and other things. 
     This needs to be called periodically, for example in the Update of MonoBehaviour.
 
-### void AddLoader(CustomLoader loader)
+### void AddLoader(ILuaLoader loader)
 
 Description:
 
-    Adds a custom loader
+    Adds a loader that require asks after the modules xLua ships (xlua.*) and the loaders added before it. xLua has no loader of its own for files, Resources or any other storage.
 
 Parameter:
 
-    loader: A delegate that includes the loaded function. The type is delegate byte[] CustomLoader(ref string filepath). When a file is required, the loader will be called back. Its parameters are the parameters used to call require. If the loader finds the file, it reads it into memory and returns a byte array. If debug support is required, the filepath should be set to one the IDE can find (relative or absolute).
+    loader: An object implementing ILuaLoader: bool TryLoad(string moduleName, out byte[] chunk, out string chunkName). moduleName is the name given to require. If the loader has the module, it returns true with the Lua code in chunk and, in chunkName, the name Lua shows in error messages and that a debugger uses to find the source (a file path, an asset path or an address; null means the module name). Otherwise it returns false.
 
 #### void Dispose()
 

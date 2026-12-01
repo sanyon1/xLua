@@ -8,9 +8,18 @@ using System;
 
 namespace XLua
 {
-    public class SignatureLoader
+    // Checks that the Lua code another loader found was signed with the private key that matches
+    // publicKey, so code changed after it was signed is refused. It does not know where the code is
+    // stored: it asks the loader it wraps, then checks what it got.
+    //
+    //     env.AddLoader(new SignatureLoader(publicKey, new MyAssetLoader()));
+    //
+    // The code carries its signature in front: 128 bytes, an RSA signature of the SHA1 of the rest
+    // (Tools/KeyPairsGen makes the keys, Tools/FilesSignature signs the files; see
+    // Doc/signature.md). Code without a valid signature throws InvalidProgramException.
+    public class SignatureLoader : ILuaLoader
     {
-        private LuaEnv.CustomLoader userLoader;
+        private readonly ILuaLoader loader;
 #if !UNITY_WSA || UNITY_EDITOR
         RSACryptoServiceProvider rsa;
         SHA1 sha;
@@ -19,8 +28,12 @@ namespace XLua
         CryptographicKey key;
 #endif
 
-        public SignatureLoader(string publicKey, LuaEnv.CustomLoader loader)
+        public SignatureLoader(string publicKey, ILuaLoader loader)
         {
+            if (loader == null)
+            {
+                throw new ArgumentNullException("loader");
+            }
 #if !UNITY_WSA || UNITY_EDITOR
             rsa = new RSACryptoServiceProvider();
             rsa.ImportCspBlob(Convert.FromBase64String(publicKey));
@@ -29,20 +42,21 @@ namespace XLua
             rsa = AsymmetricKeyAlgorithmProvider.OpenAlgorithm(AsymmetricAlgorithmNames.RsaSignPkcs1Sha1);
             key = rsa.ImportPublicKey(CryptographicBuffer.DecodeFromBase64String(publicKey), CryptographicPublicKeyBlobType.Capi1PublicKey);
 #endif
-            userLoader = loader;
+            this.loader = loader;
         }
 
-
-        byte[] load_and_verify(ref string filepath)
+        public bool TryLoad(string moduleName, out byte[] chunk, out string chunkName)
         {
-            byte[] data = userLoader(ref filepath);
-            if (data == null)
+            byte[] data;
+            chunk = null;
+            if (!loader.TryLoad(moduleName, out data, out chunkName))
             {
-                return null;
+                return false;
             }
-            if (data.Length < 128)
+            string name = chunkName ?? moduleName;
+            if (data == null || data.Length < 128)
             {
-                throw new InvalidProgramException(filepath + " length less than 128!");
+                throw new InvalidProgramException(name + " length less than 128!");
             }
 
             byte[] sig = new byte[128];
@@ -53,21 +67,16 @@ namespace XLua
 #if !UNITY_WSA || UNITY_EDITOR
             if (!rsa.VerifyData(filecontent, sha, sig))
             {
-                throw new InvalidProgramException(filepath + " has invalid signature!");
+                throw new InvalidProgramException(name + " has invalid signature!");
             }
 #else
             if (!CryptographicEngine.VerifySignature(key, CryptographicBuffer.CreateFromByteArray(filecontent), CryptographicBuffer.CreateFromByteArray(sig)))
             {
-                throw new InvalidProgramException(filepath + " has invalid signature!");
+                throw new InvalidProgramException(name + " has invalid signature!");
             }
 #endif
-            return filecontent;
-        }
-
-
-        public static implicit operator LuaEnv.CustomLoader(SignatureLoader signatureLoader)
-        {
-            return signatureLoader.load_and_verify;
+            chunk = filecontent;
+            return true;
         }
     }
 }

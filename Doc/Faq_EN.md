@@ -14,11 +14,11 @@ The important thing to note about changing directories is that the generated cod
 
 It can use any extension.
 
-If you want to add TextAsset to an installation package (for example, to the Resources directory), Unity does not identify the Lua extension. This is Unity's rule.
+Lua files use the .lua extension. In Unity the package imports .lua files as TextAssets, so they can go in Resources, Addressables or asset bundles like any text asset. A .lua file has to be UTF-8 text; binary Lua (bytecode, signed files) goes in .bytes files.
 
-If you do not add it to the installation package, there is no limit to the extension. For example, in case that you download it to a directory (this is also practicable in hotfix mode), and then read this directory with CustomLoader or by setting package.path.
+If you do not add it to the installation package, there is no limit to the extension. For example, in case that you download it to a directory (this is also practicable in hotfix mode), and then read this directory with a loader (ILuaLoader) or by setting package.path.
 
-Why does the Lua source code (including examples) of xLua use the txt extension? Because xLua itself is a library, it doesn't provide download functionality, and it's inconvenience to download code from somewhere else during runtime. TextAsset is a simpler solution.
+xLua has no loader of its own: a program adds the loaders that fit where it keeps its scripts with LuaEnv.AddLoader. The examples add one that reads Resources (Examples/ResourcesLuaLoader.cs).
 
 ## The editor (or non-il2cpp for Android) runs normally, but when iOS calls a function, "attempt to call a nil value" is reported.
 
@@ -74,9 +74,9 @@ See the corresponding section of the [Hotfix Operation Guide](hotfix.md).
 
 Yes. The most important feature of xLua is that what you write with C# can be originally replaced with Lua, and the plugins available on C# will remain available.
 
-## If debugging is needed, how do I deal with the filepath parameter of CustomLoader?
+## If debugging is needed, what should a loader return as chunkName?
 
-When Lua calls require 'a.b', CustomLoader will be called and the string "a.b" will be injected. You need to understand this string, load the Lua file (from file/memory/network, etc...) and return two things. The first thing is a path that the debugger can understand, for example a/b.lua, which is returned by setting the filepath parameter of the ref type. The second thing is the bytes[] of the source code in UTF8 format, which is returned with the returned value.
+When Lua calls require 'a.b', the loader's TryLoad is called with moduleName "a.b". It loads the Lua code (from a file, memory, the network, etc.) and returns it in chunk, and returns in chunkName a name the debugger can find the source with, for example the path of the file a/b.lua.
 
 ## What is generated code?
 

@@ -229,11 +229,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 95b78f460e49eea41a858079fd008ef3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Method1Lua: {fileID: 4900000, guid: a59f9c8e574bd1e468d14345150310b0, type: 3}
-  AsyncMethod1Lua: {fileID: 4900000, guid: 7adbdc2e78a73584b913b58f384be6a8, type: 3}
-  AsyncMethod2Lua: {fileID: 4900000, guid: 9c4e4d89f12c0f04eac6514685f20c97, type: 3}
-  AsyncMethod3Lua: {fileID: 4900000, guid: 891ada61bf6814041aaa71aa9e6b3672, type: 3}
-  AsyncMethod4Lua: {fileID: 4900000, guid: fb1cf630ec008e34fa7c390922442d07, type: 3}
-  MyTaskLua: {fileID: 4900000, guid: 88db0679d06b9f042894e74b462bb3ca, type: 3}
-  MyTask1Lua: {fileID: 4900000, guid: 042048e04fec74f41ab573d2a01e5569, type: 3}
-  MyTask2Lua: {fileID: 4900000, guid: 61677c80fedcddc49b602a7ae3d1b3b3, type: 3}
+  Method1Lua: {fileID: 9027929339269108002, guid: a59f9c8e574bd1e468d14345150310b0, type: 3}
+  AsyncMethod1Lua: {fileID: 9027929339269108002, guid: 7adbdc2e78a73584b913b58f384be6a8, type: 3}
+  AsyncMethod2Lua: {fileID: 9027929339269108002, guid: 9c4e4d89f12c0f04eac6514685f20c97, type: 3}
+  AsyncMethod3Lua: {fileID: 9027929339269108002, guid: 891ada61bf6814041aaa71aa9e6b3672, type: 3}
+  AsyncMethod4Lua: {fileID: 9027929339269108002, guid: fb1cf630ec008e34fa7c390922442d07, type: 3}
+  MyTaskLua: {fileID: 9027929339269108002, guid: 88db0679d06b9f042894e74b462bb3ca, type: 3}
+  MyTask1Lua: {fileID: 9027929339269108002, guid: 042048e04fec74f41ab573d2a01e5569, type: 3}
+  MyTask2Lua: {fileID: 9027929339269108002, guid: 61677c80fedcddc49b602a7ae3d1b3b3, type: 3}

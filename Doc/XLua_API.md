@@ -54,15 +54,15 @@
     清除Lua的未手动释放的LuaBase对象（比如：LuaTable， LuaFunction），以及其它一些事情。
     需要定期调用，比如在MonoBehaviour的Update中调用。
 
-### void AddLoader(CustomLoader loader)
+### void AddLoader(ILuaLoader loader)
 
 描述：
 
-    增加一个自定义loader
+    增加一个loader，require会在xLua自带的模块（xlua.*）和之前添加的loader之后询问它。xLua本身不提供从文件、Resources等位置加载的loader。
 
 参数：
 
-    loader：一个包括了加载函数的委托，其类型为delegate byte[] CustomLoader(ref string filepath)，当一个文件被require时，这个loader会被回调，其参数是调用require所使用的参数，如果该loader找到文件，可以将其读进内存，返回一个byte数组。如果需要支持调试的话，而filepath要设置成IDE能找到的路径（相对或者绝对都可以）
+    loader：实现ILuaLoader的对象：bool TryLoad(string moduleName, out byte[] chunk, out string chunkName)。moduleName是require的参数。找到模块时返回true，chunk为lua代码，chunkName为lua在报错信息中显示、调试器用来找到源码的名字（文件路径、资源路径或地址；为null时使用模块名）。找不到时返回false。
 
 #### void Dispose()
 

@@ -19,6 +19,7 @@ namespace Tutorial
         void Start()
         {
             luaenv = new LuaEnv();
+            luaenv.AddLoader(new XLuaTest.ResourcesLuaLoader());
             luaenv.DoString("require 'byfile'");
         }
 

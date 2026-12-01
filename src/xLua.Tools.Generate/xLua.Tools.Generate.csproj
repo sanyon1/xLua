@@ -19,7 +19,7 @@
   <ItemGroup>
     <Compile Include="XLuaGenerate.cs" />
     <Compile Include="../xLua.Unity/Assets/xLua/Editor/Generator.cs" Link="Generator.cs" />
-    <EmbeddedResource Include="../xLua.Unity/Assets/xLua/Editor/Template/*.txt" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../xLua.Unity/Assets/xLua/Editor/Template/*.txt;../xLua.Unity/Assets/xLua/Editor/Template/*.lua" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

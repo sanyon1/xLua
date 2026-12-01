@@ -10,6 +10,7 @@ namespace XLuaTest
         void Start()
         {
             luaenv = new LuaEnv();
+            luaenv.AddLoader(new ResourcesLuaLoader());
             luaenv.DoString("require 'coruntine_test'");
         }
 

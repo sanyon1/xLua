@@ -645,35 +645,40 @@ namespace XLua
 
 
         [MonoPInvokeCallback(typeof(LuaCSFunction))]
-        internal static int LoadFromCustomLoaders(RealStatePtr L)
+        internal static int LoadFromLoaders(RealStatePtr L)
         {
             try
             {
-                string filename = LuaAPI.lua_tostring(L, 1);
+                string moduleName = LuaAPI.lua_tostring(L, 1);
 
                 LuaEnv self = ObjectTranslatorPool.Instance.Find(L).luaEnv;
 
-                foreach (var loader in self.customLoaders)
+                foreach (var loader in self.loaders)
                 {
-                    string real_file_path = filename;
-                    byte[] bytes = loader(ref real_file_path);
-                    if (bytes != null)
+                    byte[] chunk;
+                    string chunkName;
+                    if (loader.TryLoad(moduleName, out chunk, out chunkName))
                     {
-                        if (LuaAPI.xluaL_loadbuffer(L, bytes, bytes.Length, "@" + real_file_path) != 0)
+                        if (chunk == null)
                         {
-                            return LuaAPI.luaL_error(L, String.Format("error loading module {0} from CustomLoader, {1}",
-                                LuaAPI.lua_tostring(L, 1), LuaAPI.lua_tostring(L, -1)));
+                            return LuaAPI.luaL_error(L, String.Format("{0} found module {1} but gave no code",
+                                loader.GetType().Name, moduleName));
+                        }
+                        if (LuaAPI.xluaL_loadbuffer(L, chunk, chunk.Length, "@" + (chunkName ?? moduleName)) != 0)
+                        {
+                            return LuaAPI.luaL_error(L, String.Format("error loading module {0} from {1}, {2}",
+                                moduleName, loader.GetType().Name, LuaAPI.lua_tostring(L, -1)));
                         }
                         return 1;
                     }
                 }
                 LuaAPI.lua_pushstring(L, string.Format(
-                    "\n\tno such file '{0}' in CustomLoaders!", filename));
+                    "\n\tno module '{0}' in the loaders added with LuaEnv.AddLoader", moduleName));
                 return 1;
             }
             catch (System.Exception e)
             {
-                return LuaAPI.luaL_error(L, "c# exception in LoadFromCustomLoaders:" + e);
+                return LuaAPI.luaL_error(L, "c# exception in LoadFromLoaders:" + e);
             }
         }
 

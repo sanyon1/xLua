@@ -22,9 +22,9 @@ xLua提供了强大的动态配置，让你可以结合反射实现任意的自�
 
 什么后缀都可以。
 
-如果你想以TextAsset打包到安装包（比如放到Resources目录），Unity不认lua后缀，这是Unity的规则。
+lua文件使用.lua后缀。在Unity里，本包会把.lua文件导入为TextAsset，可以像其他文本资源一样放到Resources、Addressables或AssetBundle。.lua文件必须是UTF-8文本；二进制的lua（字节码、签名后的文件）请使用.bytes后缀。
 
-如果你不打包到安装包，就没有后缀的限制：比如自行下载到某个目录（这也是热更的正确姿势），然后通过CustomLoader或者设置package.path去读这个目录。
+如果你不打包到安装包，就没有后缀的限制：比如自行下载到某个目录（这也是热更的正确姿势），然后通过loader（ILuaLoader）或者设置package.path去读这个目录。
 
 那为啥xLua本身带的lua源码（包括示例）为什么都是txt结尾呢？因为xLua本身就一个库，不含下载功能，也不方便运行时去某个地方下载代码，通过TextAsset是较简单的方式。
 
@@ -118,9 +118,9 @@ visual studio 2017需要安装：1、“工作负载”下的“通用Window平�
 
 支持，xLua最主要的特性是让你原来用C#写的地方可以换成用lua写，你C#能用的插件，基本都能用。
 
-## 如果需要调试，CustomLoader的filepath参数该如何处理？
+## 如果需要调试，loader的chunkName该返回什么？
 
-lua里头调用require 'a.b'时，CustomLoader会被调用，并传入字符串"a.b"，你需要理解这字符串，（从文件/内存/网络等）加载好lua文件，返回两个东西，第一个是调试器可以理解的路径，比如：a/b.lua，这个通过设置ref类型的filepath参数返回，第二个是UTF8格式的源码的字节流（byte[]），通过返回值返回。
+lua里头调用require 'a.b'时，loader的TryLoad会被调用，moduleName为"a.b"。loader（从文件/内存/网络等）加载好lua代码，通过chunk返回，并通过chunkName返回调试器能找到源码的名字，比如文件路径a/b.lua。
 
 ## 什么是生成代码？
 

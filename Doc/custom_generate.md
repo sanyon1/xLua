@@ -32,7 +32,7 @@ require "TemplateCommon"
 </linker>
 ```
 
-TemplateCommon有一些预定义的函数可以使用，比如ForEachCsList，可以搜索下工程的TemplateCommon.lua.txt看下有那些函数可以用，就普通的lua而已，你自己写一套也可以。
+TemplateCommon有一些预定义的函数可以使用，比如ForEachCsList，可以搜索下工程的TemplateCommon.lua看下有那些函数可以用，就普通的lua而已，你自己写一套也可以。
 
 ## API
 

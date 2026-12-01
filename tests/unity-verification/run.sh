@@ -67,6 +67,18 @@ mirror() {
 # <files...> <dst dir>: copies loose files, keeping their modification times
 put() { local dst="${*: -1}"; mkdir -p "$dst"; cp -p "${@:1:$#-1}" "$dst/"; }
 
+# <project>: the IL2CPP build cache in Library/Bee holds absolute paths and breaks the build once
+# the project is somewhere else, so it is dropped when the project moved since the last run.
+drop_cache_if_moved() {
+    local p="$1" mark="$1/Library/verification-path"
+    if [ -f "$mark" ] && [ "$(cat "$mark")" != "$p" ]; then
+        echo "-- the project moved from $(cat "$mark"), dropping Library/Bee"
+        rm -rf "$p/Library/Bee"
+    fi
+    mkdir -p "$p/Library"
+    echo "$p" > "$mark"
+}
+
 # <target dir> [extra excludes]: the repository's Unity project without generated code
 sync_project() {
     local target="$1"; shift
@@ -88,6 +100,7 @@ errors() { grep -h "error CS" "$@" 2>/dev/null | sed 's/^.*Assets/Assets/' | sor
 
 hotfix() {
     local P="$ROOT/hotfix"
+    drop_cache_if_moved "$P"
     echo "=== hotfix: injection, hotfix calls and generated code spread over two assemblies"
     (dotnet build "$REPO/src/xLua.Tools.HotFixInject/xLua.Tools.HotFixInject.csproj" -nologo -v q -o "$ROOT/injector" > "$ROOT/injector.log" 2>&1) || { fail "injector build, see $ROOT/injector.log"; return; }
     # the unit tests only compile in the editor, so they are left out
@@ -121,6 +134,7 @@ hotfix() {
 
 unit() {
     local P="$ROOT/unit"
+    drop_cache_if_moved "$P"
     local T="$UNITY_PROJECT/Assets/Tests/UnitTest"
     echo "=== unit: the xLua unit tests with generated code, in editor play mode"
     # the tests expect to sit directly under Assets
@@ -148,6 +162,7 @@ unit() {
 
 consumer() {
     local P="$ROOT/consumer"
+    drop_cache_if_moved "$P"
     echo "=== consumer: a project that installs the package, three assemblies, IL2CPP player"
     mkdir -p "$P/Packages" "$P/ProjectSettings"
     # generated code goes away with this, the scene the build makes is kept

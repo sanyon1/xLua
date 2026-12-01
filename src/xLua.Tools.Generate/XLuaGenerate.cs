@@ -48,25 +48,46 @@ namespace XLua
                 GeneratorConfig.common_path = args[assemblyPathList.Count];
             }
 
-            if (args.Length > assemblyPathList.Count + 1)
+            // An assembly loaded from bytes is not found by its name, so the resolver would load it
+            // again for every reference. Each one is loaded once and handed out from here: the types
+            // of a second copy are other Type objects, and the generator, comparing types, would
+            // take a [GCOptimize] struct seen through one copy for an unknown type in the other.
+            var loaded = new Dictionary<string, Assembly>(StringComparer.OrdinalIgnoreCase);
+            Func<string, Assembly> load = path =>
             {
-                List<string> search_paths = args.Skip(assemblyPathList.Count + 1).ToList();
-                AppDomain.CurrentDomain.AssemblyResolve += new ResolveEventHandler((object sender, ResolveEventArgs rea) =>
+                string name = AssemblyName.GetAssemblyName(path).Name;
+                Assembly assembly;
+                if (!loaded.TryGetValue(name, out assembly))
                 {
-                    foreach (var search_path in search_paths)
+                    assembly = Assembly.Load(File.ReadAllBytes(path));
+                    loaded.Add(name, assembly);
+                }
+                return assembly;
+            };
+            List<string> search_paths = args.Skip(assemblyPathList.Count + 1).ToList();
+            AppDomain.CurrentDomain.AssemblyResolve += new ResolveEventHandler((object sender, ResolveEventArgs rea) =>
+            {
+                string name = new AssemblyName(rea.Name).Name;
+                Assembly assembly;
+                if (loaded.TryGetValue(name, out assembly))
+                {
+                    return assembly;
+                }
+                foreach (var search_path in search_paths)
+                {
+                    string assemblyPath = Path.Combine(search_path, name + ".dll");
+                    if (File.Exists(assemblyPath))
                     {
-                        string assemblyPath = Path.Combine(search_path, new AssemblyName(rea.Name).Name + ".dll");
-                        if (File.Exists(assemblyPath))
-                        {
-                            return Assembly.Load(File.ReadAllBytes(assemblyPath));
-                        }
+                        return load(assemblyPath);
                     }
-                    return null;
-                });
-            }
+                }
+                return null;
+            });
 
-            var allTypes = assemblyPathList.Select(path => Assembly.Load(File.ReadAllBytes(Path.GetFullPath(path))))
-                .SelectMany(assembly => assembly.GetTypes());
+            // Lists, not queries: the generator goes over the types more than once, and a query
+            // would load the assemblies again each time.
+            var assemblies = assemblyPathList.Select(path => load(Path.GetFullPath(path))).ToList();
+            var allTypes = assemblies.SelectMany(assembly => assembly.GetTypes()).ToList();
             Generator.GenAll(new XLuaTemplates()
             {
                 LuaClassWrap = LoadTemplate("LuaClassWrap", "LuaClassWrap.tpl.txt"),

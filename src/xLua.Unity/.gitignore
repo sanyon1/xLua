@@ -181,3 +181,6 @@ sysinfo.txt
 .ionide
 
 # End of https://www.toptal.com/developers/gitignore/api/unity,jetbrains+all,visualstudiocode
+# Unity CLI Loop (uloop): the runner pin is shared, the rest is written per machine
+.uloop/*
+!.uloop/project-runner-pin.json

@@ -101,62 +101,7 @@ No generation of the adaptation delegate. The process code is directly injected 
 
 * IntKey
 
-**Not supported in this fork.** The hotfix weaver injects each assembly on its own, which cannot number the injection points of all assemblies in one array. A type marked IntKey is injected in the default mode with a build warning, `xlua.hotfix` patches it as usual, and `xlua.util.auto_id_map()` does nothing. The rest of this section describes the original mode.
-
-Instead of generating static fields, all injection points are managed centrally in an array.
-
-Advantages: Little effect on the text segment.
-
-Disadvantages: This is not as convenient as the default method, and needs to use the id to indicate which function the hotfix is used for. This id is assigned when the code is injected into the tool. The function-id mapping will be saved in Gen/Resources/hotfix_id_map.lua.txt. Automatic timestamping is backed up to the same level directory as hotfix_id_map.lua.txt. After releasing the mobile version, properly save the file.
-
-The format of this file is like this (Note: This file is only used in IntKey mode. If you do not specify IntKey mode injection, only an empty table is returned in the file):
-
-~~~lua
-return {
-    ["HotfixTest"] = {
-        [".ctor"] = {
-            5
-        },
-        ["Start"] = {
-            6
-        },
-        ["Update"] = {
-            7
-        },
-        ["FixedUpdate"] = {
-            8
-        },
-        ["Add"] = {
-            9,10
-        },
-        ["OnGUI"] = {
-            11
-        },
-    },
-}
-~~~
-
-To replace the Update function of HotfixTest, you have to
-
-~~~lua
-CS.XLua.HotfixDelegateBridge.Set(7, func)
-~~~
-
-If it is an overloaded function, a function name will correspond to multiple ids, such as the Add function above.
-
-Can it be automated? Yes. xlua.util provides the auto_id_map function. When it is executed once, you can use the type and method name to indicate the repaired function.
-
-~~~lua
-(require 'xlua.util').auto_id_map()
-xlua.hotfix(CS.HotfixTest, 'Update', function(self)
-        self.tick = self.tick + 1
-        if (self.tick % 50) == 0 then
-            print('<<<<<<<<Update in lua, tick = ' .. self.tick)
-        end
-    end)
-~~~
-
-The premise is that hotfix_id_map.lua.txt is in a directory that can be referenced by require 'hotfix_id_map'.
+**Not supported in this fork.** It numbered every injection point in one array shared by all assemblies, which the hotfix weaver cannot do since it injects each assembly on its own. A type marked IntKey is injected in the default mode with a build warning, and `xlua.hotfix` patches it as usual.
 
 ## Usage suggestions
 

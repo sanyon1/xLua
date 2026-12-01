@@ -116,62 +116,7 @@ Hotfix标签可以设置一些标志位对生成代码及插桩定制化
 
 * IntKey
 
-    **本分支不再支持。** 标记为 IntKey 的类型会以默认方式注入并给出编译警告，用 `xlua.hotfix` 照常修复，`xlua.util.auto_id_map()` 不做任何事。以下为原有说明。
-
-    不生成静态字段，而是把所有注入点放到一个数组集中管理。
-
-    好处：对 text 段影响小。
-
-    坏处：使用不像默认方式那么方便，需要通过id来指明hotfix哪个函数，而这个id是代码注入工具时分配的，函数到id的映射会保存在 `Gen/Resources/hotfix_id_map.lua.txt`，并且自动加时间戳备份到 `hotfix_id_map.lua.txt` 同级目录，发布手机版本后请妥善保存该文件。
-
-    该文件的格式大概如下（注意：该文件仅IntKey模式使用，当你没类型指定IntKey模式注入，该文件只返回个空表）：
-
-```lua
-return {
-    ["HotfixTest"] = {
-        [".ctor"] = {
-            5
-        },
-        ["Start"] = {
-            6
-        },
-        ["Update"] = {
-            7
-        },
-        ["FixedUpdate"] = {
-            8
-        },
-        ["Add"] = {
-            9,10
-        },
-        ["OnGUI"] = {
-            11
-        },
-    },
-}
-```
-
-想要替换 `HotfixTest` 的 `Update` 函数，你得
-
-```lua
-CS.XLua.HotfixDelegateBridge.Set(7, func)
-```
-
-如果是重载函数，将会一个函数名对应多个 id，比如上面的 `Add` 函数。
-
-能不能自动化一些呢？可以，`xlua.util` 提供了 `auto_id_map` 函数，执行一次后你就可以像以前那样直接用类，方法名去指明修补的函数。
-
-```lua
-(require 'xlua.util').auto_id_map()
-xlua.hotfix(CS.HotfixTest, 'Update', function(self)
-        self.tick = self.tick + 1
-        if (self.tick % 50) == 0 then
-            print('<<<<<<<<Update in lua, tick = ' .. self.tick)
-        end
-    end)
-```
-
-前提是 `hotfix_id_map.lua.txt` 放到可以通过 `require 'hotfix_id_map'` 引用到的地方。
+    **本分支不再支持。** 它把所有程序集的注入点编号到同一个数组里，而热补丁织入器逐个程序集注入，无法做到。标记为 IntKey 的类型会以默认方式注入并给出编译警告，用 `xlua.hotfix` 照常修复。
 
 ## 使用建议
 

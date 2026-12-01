@@ -106,13 +106,12 @@ public static class HotfixSmoke
             Check("delegates.listed", env.Global.Get<HfListed>("hf_mul")(6, 7), 42);
             Check("delegates.unlisted (matched by signature)", env.Global.Get<HfUnlisted>("hf_mul")(6, 7), 42);
         });
-        // IntKey types, which are injected in the default mode now, with the IntKey user code unchanged
+        // IntKey types, which are injected in the default mode now
         Step("intkey", () =>
         {
             var k = new HfIntKey();
             Check("intkey.before.Twice", k.Twice(5), 10);
             env.DoString(@"
-                (require 'xlua.util').auto_id_map()
                 xlua.hotfix(CS.HfIntKey, 'Twice', function(self, a) return a * 2 + self.k end)
                 xlua.hotfix(CS.HfIntKey, 'Zero', function() return 7 end)
             ");

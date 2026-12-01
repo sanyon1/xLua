@@ -7,8 +7,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XLua.Core", "src\xLua.Core\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "xLua.Tools.Generate", "src\xLua.Tools.Generate\xLua.Tools.Generate.csproj", "{B3AB5FA6-F32B-4E63-BE11-039CD6B1DB32}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "xLua.Tools.HotFixInject", "src\xLua.Tools.HotFixInject\xLua.Tools.HotFixInject.csproj", "{291A97D0-DB07-4C93-9351-C2D39475B030}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "xLua.Tools.KeyPairsGen", "src\xLua.Tools.KeyPairsGen\xLua.Tools.KeyPairsGen.csproj", "{5FBA12F7-9533-47E4-A094-64BDF332B373}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "xLua.Tools.FileSignature", "src\xLua.Tools.FileSignature\xLua.Tools.FileSignature.csproj", "{2E8CB505-3B63-4ACD-AE10-05E1DEA0AD13}"
@@ -51,18 +49,6 @@ Global
 		{B3AB5FA6-F32B-4E63-BE11-039CD6B1DB32}.Release|x64.Build.0 = Release|Any CPU
 		{B3AB5FA6-F32B-4E63-BE11-039CD6B1DB32}.Release|x86.ActiveCfg = Release|Any CPU
 		{B3AB5FA6-F32B-4E63-BE11-039CD6B1DB32}.Release|x86.Build.0 = Release|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Debug|x64.Build.0 = Debug|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Debug|x86.Build.0 = Debug|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Release|Any CPU.Build.0 = Release|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Release|x64.ActiveCfg = Release|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Release|x64.Build.0 = Release|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Release|x86.ActiveCfg = Release|Any CPU
-		{291A97D0-DB07-4C93-9351-C2D39475B030}.Release|x86.Build.0 = Release|Any CPU
 		{5FBA12F7-9533-47E4-A094-64BDF332B373}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{5FBA12F7-9533-47E4-A094-64BDF332B373}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5FBA12F7-9533-47E4-A094-64BDF332B373}.Debug|x64.ActiveCfg = Debug|Any CPU

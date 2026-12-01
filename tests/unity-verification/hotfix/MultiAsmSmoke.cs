@@ -71,13 +71,12 @@ public static class MultiAsmSmoke
             Check("hotfix.other assembly instance", t.Add(1, 2), 8);
             Check("hotfix.other assembly struct", t.Shift(new HfAsm.Pt(1, 1)).X, 2);
         });
-        // IntKey types, which are injected in the default mode now, with the IntKey user code unchanged
+        // IntKey types, which are injected in the default mode now
         Step("intkey", () =>
         {
             var a = new HfAsm.HfAsmIntKey();
             var b = new HfIntKey();
             env.DoString(@"
-                (require 'xlua.util').auto_id_map()
                 xlua.hotfix(CS.HfAsm.HfAsmIntKey, 'Twice', function(self, a) return a * 2 + self.k end)
             ");
             Check("intkey.other assembly", a.Twice(5), 14);

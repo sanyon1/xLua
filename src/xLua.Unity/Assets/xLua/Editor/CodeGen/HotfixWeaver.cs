@@ -116,8 +116,6 @@ namespace XLua
         private TypeReference delegateBridgeType = null;
         private AssemblyDefinition injectAssembly = null;
 
-        private MethodReference delegateBridgeGetter = null;
-        private MethodReference hotfixFlagGetter = null;
         private MethodReference invokeSessionStart = null;
         private MethodReference functionInvoke = null;
         private MethodReference invokeSessionEnd = null;
@@ -130,17 +128,11 @@ namespace XLua
         private List<MethodDefinition> hotfixBridgesDef = null;
         private Dictionary<MethodDefinition, MethodDefinition> hotfixBridgeToDelegate = null;
 
-        private List<MethodDefinition> bridgeIndexByKey = null;
-
-        // IntKey ids index one list shared by every assembly at run time, so each injected
-        // assembly has to start where the previous one ended.
-        private int intKeyBase = 0;
-
         private bool isInjectAndGenTheSameAssembly = false;
 
         private int delegateId = 0;
 
-        public void Init(AssemblyDefinition injectAssembly, AssemblyDefinition xluaAssembly, IEnumerable<AssemblyDefinition> genAssemblies, IEnumerable<string> searchDirectorys, Dictionary<string, int> hotfixCfg)
+        public void Init(AssemblyDefinition injectAssembly, AssemblyDefinition xluaAssembly, IEnumerable<AssemblyDefinition> genAssemblies, Dictionary<string, int> hotfixCfg)
         {
             // Bridge functions are static and per assembly. The ones in the assembly being injected can be
             // called directly; those of other assemblies only tell which signatures the runtime can adapt.
@@ -153,10 +145,6 @@ namespace XLua
 
             var delegateBridgeTypeDef = xluaAssembly.MainModule.Types.Single(t => t.FullName == "XLua.DelegateBridge");
             delegateBridgeType = injectModule.TryImport(delegateBridgeTypeDef);
-            delegateBridgeGetter = injectModule.TryImport(xluaAssembly.MainModule.Types.Single(t => t.FullName == "XLua.HotfixDelegateBridge")
-                .Methods.Single(m => m.Name == "Get"));
-            hotfixFlagGetter = injectModule.TryImport(xluaAssembly.MainModule.Types.Single(t => t.FullName == "XLua.HotfixDelegateBridge")
-                .Methods.Single(m => m.Name == "xlua_get_hotfix_flag"));
 
             //luaFunctionType = assembly.MainModule.Types.Single(t => t.FullName == "XLua.LuaFunction");
             invokeSessionStart = injectModule.TryImport(delegateBridgeTypeDef.Methods.Single(m => m.Name == "InvokeSessionStart"));
@@ -179,23 +167,6 @@ namespace XLua
 
             //hotfixBridges = hotfixBridgesDef.Select(m => injectModule.TryImport(m)).ToList();
 
-            bridgeIndexByKey = new List<MethodDefinition>();
-            int.TryParse(Environment.GetEnvironmentVariable("XLUA_HOTFIX_INTKEY_BASE"), out intKeyBase);
-
-            // A host with its own resolver (the Unity IL post processor) already knows where every
-            // reference is; the search directories are for the file based tool.
-            var resolverOfInjectAssembly = injectAssembly.MainModule.AssemblyResolver as BaseAssemblyResolver;
-            Action<string> addSearchDirectory = (string dir) =>
-            {
-                resolverOfInjectAssembly.AddSearchDirectory(dir);
-            };
-            if (resolverOfInjectAssembly != null && searchDirectorys != null)
-            {
-                foreach(var directory in searchDirectorys.Distinct())
-                {
-                    addSearchDirectory(directory);
-                }
-            }
 
             var nameToOpcodes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
                 .ToDictionary(f => f.Name, f => ((OpCode)f.GetValue(null)));
@@ -343,9 +314,7 @@ namespace XLua
         {
             bool ignoreValueType = hotfixType.HasFlag(HotfixFlagInTool.ValueTypeBoxing);
 
-            bool isIntKey = hotfixType.HasFlag(HotfixFlagInTool.IntKey) && !method.DeclaringType.HasGenericParameters && isInjectAndGenTheSameAssembly;
-
-            bool isAdaptByDelegate = !isIntKey && hotfixType.HasFlag(HotfixFlagInTool.AdaptByDelegate);
+            bool isAdaptByDelegate = hotfixType.HasFlag(HotfixFlagInTool.AdaptByDelegate);
 
             for (int i = 0; i < hotfixBridgesDef.Count; i++)
             {
@@ -570,17 +539,11 @@ namespace XLua
             bool ignoreCompilerGenerated = hotfixType.HasFlag(HotfixFlagInTool.IgnoreCompilerGenerated);
             bool ignoreNotPublic = hotfixType.HasFlag(HotfixFlagInTool.IgnoreNotPublic);
             bool isInline = hotfixType.HasFlag(HotfixFlagInTool.Inline);
-            bool isIntKey = hotfixType.HasFlag(HotfixFlagInTool.IntKey);
             bool noBaseProxy = hotfixType.HasFlag(HotfixFlagInTool.NoBaseProxy);
             if (ignoreCompilerGenerated && type.CustomAttributes.Any(ca => ca.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute"))
             {
                 return true;
             }
-            if (isIntKey && type.HasGenericParameters)
-            {
-                throw new InvalidOperationException(type.FullName + " is generic definition, can not be mark as IntKey!");
-            }
-            //isIntKey = !type.HasGenericParameters;
 
             foreach (var method in type.Methods)
             {
@@ -650,88 +613,6 @@ namespace XLua
         }
 
 
-        // Cecil keeps the file of an assembly it read open. The one that gets injected is opened for
-        // writing too, so writeAssembly can save it back into the same file.
-        static AssemblyDefinition readAssembly(string assemblyPath, bool readWrite = false)
-        {
-            var readerParameters = new ReaderParameters { ReadWrite = readWrite };
-#if !HOTFIX_SYMBOLS_DISABLE
-            readerParameters.ReadSymbols = File.Exists(assemblyPath + ".mdb");
-#endif
-            return AssemblyDefinition.ReadAssembly(assemblyPath, readerParameters);
-        }
-
-        // assembly must come from readAssembly(path, true)
-        static void writeAssembly(AssemblyDefinition assembly)
-        {
-            var writerParameters = new WriterParameters();
-#if !HOTFIX_SYMBOLS_DISABLE
-            writerParameters.WriteSymbols = assembly.MainModule.HasSymbols;
-#endif
-            assembly.Write(writerParameters);
-        }
-
-        // genAssemblyPaths: the assemblies holding generated code, separated by ';'
-        public static void HotfixInject(string injectAssemblyPath, string xluaAssemblyPath, string genAssemblyPaths, IEnumerable<string> searchDirectorys, string idMapFilePath, Dictionary<string, int> hotfixConfig)
-        {
-            AssemblyDefinition injectAssembly = null;
-            AssemblyDefinition xluaAssembly = null;
-            List<AssemblyDefinition> genAssemblies = new List<AssemblyDefinition>();
-            try
-            {
-                injectAssembly = readAssembly(injectAssemblyPath, true);
-                
-                // injected flag check
-                if (injectAssembly.MainModule.Types.Any(t => t.Name == "__XLUA_GEN_FLAG"))
-                {
-                    Info(injectAssemblyPath + " had injected!");
-                    return;
-                }
-                injectAssembly.MainModule.Types.Add(new TypeDefinition("__XLUA_GEN", "__XLUA_GEN_FLAG", Mono.Cecil.TypeAttributes.Class,
-                    injectAssembly.MainModule.TypeSystem.Object));
-
-                xluaAssembly = (injectAssemblyPath == xluaAssemblyPath || injectAssembly.MainModule.FileName == xluaAssemblyPath) ? 
-                    injectAssembly : readAssembly(xluaAssemblyPath);
-                foreach (var genAssemblyPath in (genAssemblyPaths ?? "").Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
-                {
-                    genAssemblies.Add((injectAssemblyPath == genAssemblyPath || injectAssembly.MainModule.FileName == genAssemblyPath) ?
-                        injectAssembly : readAssembly(genAssemblyPath));
-                }
-
-                Hotfix hotfix = new Hotfix();
-                hotfix.Init(injectAssembly, xluaAssembly, genAssemblies, searchDirectorys, hotfixConfig);
-
-                //var hotfixDelegateAttributeType = assembly.MainModule.Types.Single(t => t.FullName == "XLua.HotfixDelegateAttribute");
-                var hotfixAttributeType = xluaAssembly.MainModule.Types.Single(t => t.FullName == "XLua.HotfixAttribute");
-                var toInject = (from module in injectAssembly.Modules from type in module.Types select type).ToList();
-                foreach (var type in toInject)
-                {
-                    if (!hotfix.InjectType(hotfixAttributeType, type))
-                    {
-                        return;
-                    }
-                }
-                Directory.CreateDirectory(Path.GetDirectoryName(idMapFilePath));
-                hotfix.OutputIntKeyMapper(new FileStream(idMapFilePath, FileMode.Create, FileAccess.Write));
-                File.Copy(idMapFilePath, idMapFilePath + "." + DateTime.Now.ToString("yyyyMMddHHmmssfff"));
-
-                writeAssembly(injectAssembly);
-                Info(injectAssemblyPath + " inject finish!");
-            }
-            catch(Exception e)
-            {
-                Error(injectAssemblyPath + " inject Exception! " + e);
-            }
-            finally
-            {
-                // releases the files Cecil keeps open
-                foreach (var assembly in new[] { injectAssembly, xluaAssembly }.Concat(genAssemblies).Where(a => a != null).Distinct())
-                {
-                    assembly.Dispose();
-                }
-            }
-        }
-
         // Where messages go. A host that weaves several assemblies at once (the Unity IL post
         // processor) sets them per thread.
         [ThreadStatic] public static Action<string> InfoSink;
@@ -770,7 +651,7 @@ namespace XLua
                 injectAssembly.MainModule.TypeSystem.Object));
 
             Hotfix hotfix = new Hotfix();
-            hotfix.Init(injectAssembly, xluaAssembly, genAssemblies, null, hotfixConfig);
+            hotfix.Init(injectAssembly, xluaAssembly, genAssemblies, hotfixConfig);
             var toInject = (from module in injectAssembly.Modules from type in module.Types select type).ToList();
             foreach (var type in toInject)
             {
@@ -1053,30 +934,22 @@ namespace XLua
 
             invoke = injectAssembly.MainModule.ImportReference(invoke);
 
-            FieldReference fieldReference = null;
-            VariableDefinition injection = null;
-            bool isIntKey = hotfixType.HasFlag(HotfixFlagInTool.IntKey) && !type.HasGenericParameters && isInjectAndGenTheSameAssembly;
-            //isIntKey = !type.HasGenericParameters;
+            // a bridge function takes the bridge, an adapting delegate is invoked on itself
+            var injectionType = invoke.Resolve().IsStatic ? delegateBridgeType : invoke.DeclaringType;
+            var injection = new VariableDefinition(injectionType);
+            method.Body.Variables.Add(injection);
 
-            if (!isIntKey)
+            var luaDelegateName = getDelegateName(method);
+            if (luaDelegateName == null)
             {
-                // a bridge function takes the bridge, an adapting delegate is invoked on itself
-                var injectionType = invoke.Resolve().IsStatic ? delegateBridgeType : invoke.DeclaringType;
-                injection = new VariableDefinition(injectionType);
-                method.Body.Variables.Add(injection);
-
-                var luaDelegateName = getDelegateName(method);
-                if (luaDelegateName == null)
-                {
-                    Error("too many overload!");
-                    return false;
-                }
-
-                FieldDefinition fieldDefinition = new FieldDefinition(luaDelegateName, Mono.Cecil.FieldAttributes.Static | Mono.Cecil.FieldAttributes.Private,
-                    injectionType);
-                type.Fields.Add(fieldDefinition);
-                fieldReference = fieldDefinition.GetGeneric();
+                Error("too many overload!");
+                return false;
             }
+
+            FieldDefinition fieldDefinition = new FieldDefinition(luaDelegateName, Mono.Cecil.FieldAttributes.Static | Mono.Cecil.FieldAttributes.Private,
+                injectionType);
+            type.Fields.Add(fieldDefinition);
+            FieldReference fieldReference = fieldDefinition.GetGeneric();
 
             bool ignoreValueType = hotfixType.HasFlag(HotfixFlagInTool.ValueTypeBoxing);
 
@@ -1093,33 +966,15 @@ namespace XLua
 
             while (insertPoint != null)
             {
-                Instruction firstInstruction;
-                if (isIntKey)
-                {
-                    firstInstruction = processor.Create(OpCodes.Ldc_I4, intKeyBase + bridgeIndexByKey.Count);
-                    processor.InsertBefore(insertPoint, firstInstruction);
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Call, hotfixFlagGetter));
-                }
-                else
-                {
-                    firstInstruction = processor.Create(OpCodes.Ldsfld, fieldReference);
-                    processor.InsertBefore(insertPoint, firstInstruction);
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Stloc, injection));
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Ldloc, injection));
-                }
+                Instruction firstInstruction = processor.Create(OpCodes.Ldsfld, fieldReference);
+                processor.InsertBefore(insertPoint, firstInstruction);
+                processor.InsertBefore(insertPoint, processor.Create(OpCodes.Stloc, injection));
+                processor.InsertBefore(insertPoint, processor.Create(OpCodes.Ldloc, injection));
 
                 var jmpInstruction = processor.Create(OpCodes.Brfalse, insertPoint);
                 processor.InsertBefore(insertPoint, jmpInstruction);
 
-                if (isIntKey)
-                {
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Ldc_I4, intKeyBase + bridgeIndexByKey.Count));
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Call, delegateBridgeGetter));
-                }
-                else
-                {
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Ldloc, injection));
-                }
+                processor.InsertBefore(insertPoint, processor.Create(OpCodes.Ldloc, injection));
 
                 for (int i = 0; i < param_count; i++)
                 {
@@ -1190,10 +1045,6 @@ namespace XLua
                 }
                 method.Body.ExceptionHandlers[0].TryStart = method.Body.Instructions[0];
             }
-            if (isIntKey)
-            {
-                bridgeIndexByKey.Add(method);
-            }
             return true;
         }
 
@@ -1207,28 +1058,20 @@ namespace XLua
             var type = method.DeclaringType;
             
             bool isFinalize = (method.Name == "Finalize" && method.IsSpecialName);
-            bool isIntKey = hotfixType.HasFlag(HotfixFlagInTool.IntKey) && !type.HasGenericParameters;
-            //isIntKey = !type.HasGenericParameters;
 
-            FieldReference fieldReference = null;
-            VariableDefinition injection = null;
-            if (!isIntKey)
+            var luaDelegateName = getDelegateName(method);
+            if (luaDelegateName == null)
             {
-                var luaDelegateName = getDelegateName(method);
-                if (luaDelegateName == null)
-                {
-                    Error("too many overload!");
-                    return false;
-                }
-
-                FieldDefinition fieldDefinition = new FieldDefinition(luaDelegateName, Mono.Cecil.FieldAttributes.Static | Mono.Cecil.FieldAttributes.Private,
-                    delegateBridgeType);
-                type.Fields.Add(fieldDefinition);
-
-                fieldReference = fieldDefinition.GetGeneric();
+                Error("too many overload!");
+                return false;
             }
 
-            injection = new VariableDefinition(delegateBridgeType);
+            FieldDefinition fieldDefinition = new FieldDefinition(luaDelegateName, Mono.Cecil.FieldAttributes.Static | Mono.Cecil.FieldAttributes.Private,
+                delegateBridgeType);
+            type.Fields.Add(fieldDefinition);
+            FieldReference fieldReference = fieldDefinition.GetGeneric();
+
+            var injection = new VariableDefinition(delegateBridgeType);
             method.Body.Variables.Add(injection);
 
             int param_start = method.IsStatic ? 0 : 1;
@@ -1246,28 +1089,12 @@ namespace XLua
 
             while (insertPoint != null)
             {
-                Instruction firstInstruction;
-                Instruction jmpInstruction;
-                if (isIntKey)
-                {
-                    firstInstruction = processor.Create(OpCodes.Ldc_I4, intKeyBase + bridgeIndexByKey.Count);
-                    processor.InsertBefore(insertPoint, firstInstruction);
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Call, hotfixFlagGetter));
-                    jmpInstruction = processor.Create(OpCodes.Brfalse, insertPoint);
-                    processor.InsertBefore(insertPoint, jmpInstruction);
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Ldc_I4, intKeyBase + bridgeIndexByKey.Count));
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Call, delegateBridgeGetter));
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Stloc, injection));
-                }
-                else
-                {
-                    firstInstruction = processor.Create(OpCodes.Ldsfld, fieldReference);
-                    processor.InsertBefore(insertPoint, firstInstruction);
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Stloc, injection));
-                    processor.InsertBefore(insertPoint, processor.Create(OpCodes.Ldloc, injection));
-                    jmpInstruction = processor.Create(OpCodes.Brfalse, insertPoint);
-                    processor.InsertBefore(insertPoint, jmpInstruction);
-                }
+                Instruction firstInstruction = processor.Create(OpCodes.Ldsfld, fieldReference);
+                processor.InsertBefore(insertPoint, firstInstruction);
+                processor.InsertBefore(insertPoint, processor.Create(OpCodes.Stloc, injection));
+                processor.InsertBefore(insertPoint, processor.Create(OpCodes.Ldloc, injection));
+                Instruction jmpInstruction = processor.Create(OpCodes.Brfalse, insertPoint);
+                processor.InsertBefore(insertPoint, jmpInstruction);
 
                 processor.InsertBefore(insertPoint, processor.Create(OpCodes.Ldloc, injection));
 
@@ -1411,39 +1238,7 @@ namespace XLua
                 method.Body.ExceptionHandlers[0].TryStart = method.Body.Instructions[0];
             }
 
-            if (isIntKey)
-            {
-                bridgeIndexByKey.Add(method);
-            }
-
             return true;
-        }
-
-        public void OutputIntKeyMapper(Stream output)
-        {
-            using (StreamWriter writer = new StreamWriter(output))
-            {
-                writer.WriteLine("return {");
-                var data = bridgeIndexByKey
-                    .Select((md, idx) => new { Method = md, Index = idx + intKeyBase})
-                    .GroupBy(info => info.Method.DeclaringType)
-                    .ToDictionary(group => group.Key, group =>
-                    {
-                        return group.GroupBy(info => info.Method.Name).ToDictionary(group_by_name => group_by_name.Key, group_by_name => group_by_name.Select(info => info.Index.ToString()).ToArray());
-                    });
-                foreach(var kv in data)
-                {
-                    writer.WriteLine("    [\"" + kv.Key.FullName.Replace('/', '+') + "\"] = {");
-                    foreach(var kv2 in kv.Value)
-                    {
-                        writer.WriteLine("        [\"" + kv2.Key + "\"] = {");
-                        writer.WriteLine("            " + string.Join(",", kv2.Value));
-                        writer.WriteLine("        },");
-                    }
-                    writer.WriteLine("    },");
-                }
-                writer.WriteLine("}");
-            }
         }
     }
 }

@@ -129,6 +129,8 @@ hotfix() {
     done
     # IntKey is not supported any more: the weaver says so when it injects HfIntKey in the default mode
     grep -qF "HfIntKey: HotfixFlag.IntKey is no longer supported" "$P"/*.log || fail "no warning about HotfixFlag.IntKey"
+    # a [Hotfix] list only applies to its own assembly: the weaver warns about one in an Editor folder
+    grep -qF "HotfixListInEditor.hotfix lists HfTarget of assembly Assembly-CSharp" "$P"/*.log || fail "no warning about the [Hotfix] list in an Editor folder"
 }
 
 unit() {

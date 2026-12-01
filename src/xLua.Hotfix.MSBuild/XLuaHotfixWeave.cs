@@ -49,7 +49,7 @@ namespace XLua.MSBuild
                     ReadSymbols = File.Exists(Path.ChangeExtension(Assembly, ".pdb")),
                 }))
                 {
-                    var config = HotfixConfigReader.Read(assembly.MainModule);
+                    var config = HotfixConfigReader.Read(assembly.MainModule, warning => Log.LogWarning(Path.GetFileName(Assembly) + ": " + warning));
                     bool hasHotfixTypes = assembly.MainModule.GetTypes().Any(t => t.CustomAttributes.Any(ca => ca.AttributeType.FullName == "XLua.HotfixAttribute"));
                     if (!hasHotfixTypes && config.Count == 0)
                     {

@@ -24,7 +24,10 @@ namespace XLua
     // other way (reflection, a loop) cannot be read without running the code.
     public static class HotfixConfigReader
     {
-        public static Dictionary<string, int> Read(ModuleDefinition module)
+        // Each assembly is woven on its own, so a list only applies to the types of its own assembly.
+        // warning is told about every listed type of another assembly, which is not injected: a list
+        // in an Editor folder naming runtime types, for one.
+        public static Dictionary<string, int> Read(ModuleDefinition module, System.Action<string> warning)
         {
             var config = new Dictionary<string, int>();
             foreach (var type in module.GetTypes().Where(t => t.IsAbstract && t.IsSealed && !t.HasGenericParameters))
@@ -34,7 +37,7 @@ namespace XLua
                     int flag;
                     if (TryGetHotfixFlag(field, out flag))
                     {
-                        Add(config, TypesInFieldInitializer(type, field), flag);
+                        Add(module, config, type.FullName + "." + field.Name, TypesInFieldInitializer(type, field), flag, warning);
                     }
                 }
                 foreach (var property in type.Properties.Where(p => p.GetMethod != null && p.GetMethod.IsStatic))
@@ -42,7 +45,7 @@ namespace XLua
                     int flag;
                     if (TryGetHotfixFlag(property, out flag))
                     {
-                        Add(config, TypeTokens(property.GetMethod.Body.Instructions), flag);
+                        Add(module, config, type.FullName + "." + property.Name, TypeTokens(property.GetMethod.Body.Instructions), flag, warning);
                     }
                 }
             }
@@ -90,7 +93,7 @@ namespace XLua
         }
 
         // The same filter as the reflection based configuration of the editor.
-        static void Add(Dictionary<string, int> config, IEnumerable<TypeReference> types, int flag)
+        static void Add(ModuleDefinition module, Dictionary<string, int> config, string member, IEnumerable<TypeReference> types, int flag, System.Action<string> warning)
         {
             foreach (var reference in types)
             {
@@ -99,9 +102,20 @@ namespace XLua
                     continue;
                 }
                 var type = reference.Resolve();
-                if (type == null || type.IsEnum || IsDelegate(type)
+                if (type != null && (type.IsEnum || IsDelegate(type)
                     || type.CustomAttributes.Any(ca => ca.AttributeType.FullName == "System.ObsoleteAttribute")
-                    || type.Namespace == "XLua" || type.Namespace.StartsWith("XLua."))
+                    || type.Namespace == "XLua" || type.Namespace.StartsWith("XLua.")))
+                {
+                    continue;
+                }
+                if (reference.Scope.MetadataScopeType == MetadataScopeType.AssemblyNameReference)
+                {
+                    warning(member + " lists " + reference.FullName + " of assembly " + reference.Scope.Name
+                        + ", which is not injected: a [Hotfix] list only applies to the types of its own assembly. Mark "
+                        + reference.Name + " with [Hotfix], or move the list into " + reference.Scope.Name + ".");
+                    continue;
+                }
+                if (type == null)
                 {
                     continue;
                 }

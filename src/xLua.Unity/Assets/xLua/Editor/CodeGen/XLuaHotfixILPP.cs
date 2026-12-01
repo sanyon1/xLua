@@ -50,11 +50,12 @@ namespace XLua.CodeGen
                 });
                 resolver.Self = assembly;
 
-                var config = HotfixConfigReader.Read(assembly.MainModule);
+                var config = HotfixConfigReader.Read(assembly.MainModule,
+                    warning => messages.Add(Message(DiagnosticType.Warning, compiledAssembly.Name + ": " + warning)));
                 bool hasHotfixTypes = assembly.MainModule.GetTypes().Any(t => t.CustomAttributes.Any(ca => ca.AttributeType.FullName == "XLua.HotfixAttribute"));
                 if (!hasHotfixTypes && config.Count == 0)
                 {
-                    return null;
+                    return messages.Count == 0 ? null : new ILPostProcessResult(compiledAssembly.InMemoryAssembly, messages);
                 }
 
                 var xluaAssembly = resolver.Resolve(new AssemblyNameReference(XLuaAssemblyName, null));

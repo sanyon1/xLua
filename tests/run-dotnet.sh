@@ -53,6 +53,22 @@ echo "$log" | grep "lists HotfixListTest.OtherTarget" | sort -u
 echo "$log" | grep -q "HotfixListConfig.hotfix lists HotfixListTest.OtherTarget of assembly HotfixListLib, which is not injected" \
     || { echo "$log"; fail "no warning about the [Hotfix] list naming a type of another assembly"; }
 
+echo "=== build: the checks of the Unity hotfix suite (and its other assembly), then their generated code"
+rm -rf "$HERE"/xLua.Tests.Features*/obj/packages "$HERE/xLua.Tests.Features/Lib/obj/packages"
+build "$HERE/xLua.Tests.Features/xLua.Tests.Features.csproj"
+src="$HERE/xLua.Tests.Features/$BIN"
+gen="$HERE/xLua.Tests.Features.GenCode/Gen"
+rm -rf "$gen"
+(cd "$src" && "$GENERATE" XLuaFeatures.exe HfAsm.dll "$gen/" "$src") | tail -1
+build "$HERE/xLua.Tests.Features.GenCode/xLua.Tests.Features.GenCode.csproj"
+
+echo "=== run: XLuaFeaturesGenCode"
+log=$(cd "$HERE/xLua.Tests.Features.GenCode/$BIN" && ./XLuaFeaturesGenCode.exe 2>&1) || fail "XLuaFeaturesGenCode exited with $?"
+echo "$log" | grep "FAIL\|skip\|SUMMARY\|gen assemblies\|gc counter"
+for t in HOTFIXTEST MULTITEST FEATURETEST; do
+    echo "$log" | grep -q "^$t SUMMARY .* fail=0" || fail "$t"
+done
+
 echo "=== run: XLuaTestGenCode"
 log=$(cd "$out" && ./XLuaTestGenCode.exe 2>&1) || fail "XLuaTestGenCode exited with $?"
 echo "$log"

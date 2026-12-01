@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The checks of the Unity hotfix suite (tests/unity-verification/hotfix/Assets, but Editor) built
+    for .NET from the same files, without generated code: XLuaGenerate makes the code for
+    xLua.Tests.Features.GenCode from this program and its library (HfAsm), which is what runs.
+  -->
+  <PropertyGroup>
+    <AssemblyName>XLuaFeatures</AssemblyName>
+    <SuiteSrc>$(MSBuildThisFileDirectory)../unity-verification/hotfix/Assets/</SuiteSrc>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../../artifacts/nuget</RestoreAdditionalProjectSources>
+    <!-- packages of its own: the local package is rebuilt under the same version -->
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)obj/packages</RestorePackagesPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(SuiteSrc)*.cs" Link="Suite/%(Filename)%(Extension)" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Lib/xLua.Tests.Features.Lib.csproj" />
+    <PackageReference Include="XLua.Hotfix" Version="2.1.16" />
+  </ItemGroup>
+
+</Project>

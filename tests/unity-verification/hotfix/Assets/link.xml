@@ -1,0 +1,10 @@
+<!--
+  The players build with the highest managed stripping level. Lua reaches some members of the test
+  code by reflection (private fields read by hotfix functions, members the generated code does not
+  cover), which the linker cannot see, so the test assemblies are kept whole, as a project that uses
+  reflection this way has to do.
+-->
+<linker>
+  <assembly fullname="Assembly-CSharp" preserve="all"/>
+  <assembly fullname="HfAsm" preserve="all"/>
+</linker>

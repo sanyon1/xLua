@@ -1,7 +1,8 @@
 using UnityEditor;
 using UnityEngine;
 
-// Players of xLuaTest/main.unity, which runs the unit tests and prints their results to the log.
+// Players of xLuaTest/main.unity, which runs the unit tests and prints their results to the log,
+// built with the highest managed stripping level.
 public static class UnitBuild
 {
     const string Scene = "Assets/xLuaTest/main.unity";
@@ -19,7 +20,7 @@ public static class UnitBuild
     public static void Android()
     {
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
-        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.Low);
+        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.High);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.sanyoni.xluaverify.unit");
         Report(BuildPipeline.BuildPlayer(new[] { Scene }, "Build/Android/unit.apk", BuildTarget.Android, BuildOptions.None));
@@ -28,7 +29,7 @@ public static class UnitBuild
     static void Win(ScriptingImplementation backend, string path)
     {
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone, backend);
-        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Standalone, ManagedStrippingLevel.Low);
+        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Standalone, ManagedStrippingLevel.High);
         Report(BuildPipeline.BuildPlayer(new[] { Scene }, path, BuildTarget.StandaloneWindows64, BuildOptions.None));
     }
 

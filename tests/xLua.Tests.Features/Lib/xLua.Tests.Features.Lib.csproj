@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- HfAsm, the other assembly of the hotfix suite: its types are generated into the program, its [Hotfix] types are woven here. -->
+  <PropertyGroup>
+    <AssemblyName>HfAsm</AssemblyName>
+    <OutputType>Library</OutputType>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../../../artifacts/nuget</RestoreAdditionalProjectSources>
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)obj/packages</RestorePackagesPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../../unity-verification/hotfix/Assets/HfAsm/*.cs" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="XLua.Hotfix" Version="2.1.16" />
+  </ItemGroup>
+
+</Project>

@@ -1,6 +1,4 @@
 using System;
-using System.Text;
-using UnityEngine;
 using XLua;
 
 // Lives in Assembly-CSharp and uses a value type of another generated assembly.
@@ -13,34 +11,27 @@ public class HfUser
 
 public static class MultiAsmSmoke
 {
-    static int pass, fail;
-    static StringBuilder sb = new StringBuilder();
-
-    static void Check(string name, object actual, object expected)
+#if UNITY_5_3_OR_NEWER
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.AfterSceneLoad)]
+#endif
+    public static SmokeLog Run()
     {
-        bool ok = Equals(actual, expected);
-        if (ok) pass++; else fail++;
-        sb.AppendLine("MULTITEST " + (ok ? "ok  " : "FAIL") + " " + name + " = " + actual + (ok ? "" : " (expected " + expected + ")"));
-    }
-
-    static void Step(string name, Action action)
-    {
-        try { action(); }
-        catch (Exception e) { fail++; sb.AppendLine("MULTITEST FAIL " + name + " threw " + e.GetType().Name + ": " + e.Message.Split('\n')[0]); }
-    }
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Run()
-    {
+        var log = new SmokeLog("MULTITEST");
         var env = new LuaEnv();
-        Step("units", () =>
+        log.Step("units", () =>
         {
             var names = string.Join(",", Array.ConvertAll(GenRegistry.GenAssemblies, a => a.GetName().Name));
-            sb.AppendLine("MULTITEST gen assemblies: " + names);
-            Check("units.HfAsm registered", names.Contains("HfAsm"), true);
-            Check("units.Assembly-CSharp registered", names.Contains("Assembly-CSharp"), true);
+            log.Line("gen assemblies: " + names);
+#if UNITY_5_3_OR_NEWER
+            // Unity generates the code for the types of an assembly definition into that assembly
+            log.Check("units.HfAsm registered", names.Contains("HfAsm"), true);
+            log.Check("units.Assembly-CSharp registered", names.Contains("Assembly-CSharp"), true);
+#else
+            // XLuaGenerate makes one set of code for all the assemblies it is given, built into the program
+            log.Check("units.program registered", names.Contains(typeof(MultiAsmSmoke).Assembly.GetName().Name), true);
+#endif
         });
-        Step("wraps", () =>
+        log.Step("wraps", () =>
         {
             env.DoString(@"
                 local b = CS.HfAsm.Box()
@@ -53,38 +44,45 @@ public static class MultiAsmSmoke
                 function m_op(p) return CS.HfAsm.Pt(p.X * 2, p.Y * 2) end
                 m_named = { Name = function(self) return 'named' end }
             ");
-            Check("wraps.struct in own assembly", env.Global.Get<int>("m_x") + "," + env.Global.Get<int>("m_y"), "11,22");
-            Check("wraps.enum in own assembly", env.Global.Get<bool>("m_mode"), true);
-            Check("wraps.struct used from Assembly-CSharp", env.Global.Get<int>("m_ex") + "," + env.Global.Get<int>("m_ey"), "4,3");
-            Check("wraps.enum used from Assembly-CSharp", env.Global.Get<bool>("m_flip"), true);
+            log.Check("wraps.struct in own assembly", env.Global.Get<int>("m_x") + "," + env.Global.Get<int>("m_y"), "11,22");
+            log.Check("wraps.enum in own assembly", env.Global.Get<bool>("m_mode"), true);
+            log.Check("wraps.struct used from Assembly-CSharp", env.Global.Get<int>("m_ex") + "," + env.Global.Get<int>("m_ey"), "4,3");
+            log.Check("wraps.enum used from Assembly-CSharp", env.Global.Get<bool>("m_flip"), true);
             var r = env.Global.Get<HfAsm.PtOp>("m_op")(new HfAsm.Pt(2, 3));
-            Check("wraps.delegate of other assembly", r.X + "," + r.Y, "4,6");
-            Check("wraps.interface of other assembly", env.Global.Get<HfAsm.INamed>("m_named").Name(), "named");
+            log.Check("wraps.delegate of other assembly", r.X + "," + r.Y, "4,6");
+            log.Check("wraps.interface of other assembly", env.Global.Get<HfAsm.INamed>("m_named").Name(), "named");
         });
-        Step("hotfix", () =>
+#if UNITY_5_3_OR_NEWER
+        log.Step("hotfix", () =>
         {
             var t = new HfAsm.HfAsmTarget();
             env.DoString(@"
                 xlua.hotfix(CS.HfAsm.HfAsmTarget, 'Add', function(self, a, b) return a + b + self.bias end)
                 xlua.hotfix(CS.HfAsm.HfAsmTarget, 'Shift', function(self, p) return CS.HfAsm.Pt(p.X + 1, p.Y + 1) end)
             ");
-            Check("hotfix.other assembly instance", t.Add(1, 2), 8);
-            Check("hotfix.other assembly struct", t.Shift(new HfAsm.Pt(1, 1)).X, 2);
+            log.Check("hotfix.other assembly instance", t.Add(1, 2), 8);
+            log.Check("hotfix.other assembly struct", t.Shift(new HfAsm.Pt(1, 1)).X, 2);
         });
         // IntKey types, which are injected in the default mode now
-        Step("intkey", () =>
+        log.Step("intkey", () =>
         {
             var a = new HfAsm.HfAsmIntKey();
             var b = new HfIntKey();
             env.DoString(@"
                 xlua.hotfix(CS.HfAsm.HfAsmIntKey, 'Twice', function(self, a) return a * 2 + self.k end)
             ");
-            Check("intkey.other assembly", a.Twice(5), 14);
+            log.Check("intkey.other assembly", a.Twice(5), 14);
             env.DoString("xlua.hotfix(CS.HfIntKey, 'Twice', function(self, a) return a * 2 + 100 end)");
-            Check("intkey.Assembly-CSharp after other assembly", b.Twice(5), 110);
-            Check("intkey.other assembly unaffected", a.Twice(5), 14);
+            log.Check("intkey.Assembly-CSharp after other assembly", b.Twice(5), 110);
+            log.Check("intkey.other assembly unaffected", a.Twice(5), 14);
         });
-        sb.AppendLine("MULTITEST SUMMARY pass=" + pass + " fail=" + fail);
-        Debug.Log(sb.ToString());
+#else
+        // Outside Unity the generated code is in the program, which HfAsm cannot reference, so the
+        // weaver has none to inject HfAsm with: the [Hotfix] types of a library are not injected yet.
+        log.Skipped("hotfix", "the [Hotfix] types of a library are not injected outside Unity yet");
+        log.Skipped("intkey", "the [Hotfix] types of a library are not injected outside Unity yet");
+#endif
+        log.Finish();
+        return log;
     }
 }

@@ -3,8 +3,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Players of an empty scene: HotfixSmoke and MultiAsmSmoke run after it loads and print their
-// results to the log.
+// Players of an empty scene, built with the highest managed stripping level: HotfixSmoke,
+// MultiAsmSmoke and FeatureSmoke run after it loads and print their results to the log.
 public static class HotfixBuild
 {
     public static void Mono()
@@ -20,7 +20,7 @@ public static class HotfixBuild
     public static void Android()
     {
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
-        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.Low);
+        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.High);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.sanyoni.xluaverify.hotfix");
         Report(BuildPipeline.BuildPlayer(Scene(), "Build/Android/hf.apk", BuildTarget.Android, BuildOptions.None));
@@ -29,7 +29,7 @@ public static class HotfixBuild
     static void Win(ScriptingImplementation backend, string path)
     {
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone, backend);
-        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Standalone, ManagedStrippingLevel.Low);
+        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Standalone, ManagedStrippingLevel.High);
         Report(BuildPipeline.BuildPlayer(Scene(), path, BuildTarget.StandaloneWindows64, BuildOptions.None));
     }
 

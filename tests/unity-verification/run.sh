@@ -173,11 +173,12 @@ android_player() {
     return 0
 }
 
-# <log>: the hotfix results in a log of the editor or a player
+# <log>: the results of the hotfix suite (hotfix, several assemblies, the other features) in a log
+# of the editor or a player
 hotfix_results() {
     local log="$1"
-    grep -h "TEST.*\(FAIL\|SUMMARY\|gen assemblies\)" "$log" 2>/dev/null | sed 's/^.*ScriptAssemblies.//' | sort -u | cut -c1-200
-    expect "$log" "HOTFIXTEST SUMMARY"; expect "$log" "MULTITEST SUMMARY"
+    grep -h "TEST.*\(FAIL\|skip\|SUMMARY\|gen assemblies\|gc counter\)" "$log" 2>/dev/null | sed 's/^.*ScriptAssemblies.//' | sort -u | cut -c1-200
+    expect "$log" "HOTFIXTEST SUMMARY"; expect "$log" "MULTITEST SUMMARY"; expect "$log" "FEATURETEST SUMMARY"
     grep -h "TEST SUMMARY" "$log" 2>/dev/null | grep -qv " fail=0" && fail "$(basename "$log") reports failures"
 }
 
@@ -185,7 +186,7 @@ hotfix() {
     local P="$ROOT/hotfix"
     package_project "$P"
     drop_cache_if_moved "$P"
-    echo "=== hotfix: hotfix calls and generated code spread over two assemblies, HOTFIX_ENABLE defined"
+    echo "=== hotfix: hotfix, generated code spread over two assemblies and the other features (tests/FEATURES.md), HOTFIX_ENABLE defined"
     # generated code goes away with this, the scene the build makes is kept
     mirror "$HERE/hotfix/Assets" "$P/Assets" "$P/Assets/HotfixMain.unity" "$P/Assets/HotfixMain.unity.meta" || return
     rm -rf "$P/Build" "$P"/*.log
@@ -205,6 +206,11 @@ hotfix() {
 # Nothing is injected by the suite: the package's IL post processor weaves while compiling.
 hotfix_editor() {
     local P="$ROOT/hotfix"
+    # the .lua importer, on files the check makes and deletes again
+    step import batch "$P" ImportCheck.Run "$P/import.log"
+    grep -h "IMPORTTEST" "$P/import.log" | sort -u
+    expect "$P/import.log" "IMPORTTEST SUMMARY"
+    grep -h "IMPORTTEST SUMMARY" "$P/import.log" | grep -qv " fail=0" && fail "import.log reports failures"
     step "editor run" timeout 600 "$UNITY" -batchmode -projectPath "$P" -executeMethod HotfixRunner.Run -logFile "$P/test.log"
     errors "$P/test.log"
     hotfix_results "$P/test.log"
@@ -222,7 +228,7 @@ hotfix_winil2cpp() {
 
 hotfix_android() {
     android_player "$ROOT/hotfix" HotfixBuild.Android hf.apk com.sanyoni.xluaverify.hotfix 120 \
-        "HOTFIXTEST SUMMARY" "MULTITEST SUMMARY" || return
+        "HOTFIXTEST SUMMARY" "MULTITEST SUMMARY" "FEATURETEST SUMMARY" || return
     hotfix_results "$ROOT/hotfix/Build/Android/player.log"
 }
 

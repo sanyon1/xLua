@@ -1,0 +1,8 @@
+<!--
+  The players build with the highest managed stripping level. The unit tests call much of their own
+  code from Lua by reflection (luaCallCsReflect), which the linker cannot see, so the test assembly is
+  kept whole, as a project that uses reflection this way has to do.
+-->
+<linker>
+  <assembly fullname="Assembly-CSharp" preserve="all"/>
+</linker>

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- HfAsm, the other assembly of the hotfix suite: its types are generated into the program, its [Hotfix] types are woven here. -->
+  <!-- HfAsm, the other assembly of the hotfix suite, with the code generated from its own configuration. -->
   <PropertyGroup>
     <AssemblyName>HfAsm</AssemblyName>
     <OutputType>Library</OutputType>

@@ -65,7 +65,7 @@ namespace XLua.CodeGen
                     .ToList();
                 if (genAssemblies.Count == 0)
                 {
-                    messages.Add(Message(DiagnosticType.Warning, compiledAssembly.Name + " has hotfix types but there is no generated code to inject with yet; run XLua > Generate Code."));
+                    messages.Add(Message(DiagnosticType.Warning, compiledAssembly.Name + " has hotfix types but no generated code to inject with: XLua.SourceGenerator did not run for it."));
                     return new ILPostProcessResult(compiledAssembly.InMemoryAssembly, messages);
                 }
 

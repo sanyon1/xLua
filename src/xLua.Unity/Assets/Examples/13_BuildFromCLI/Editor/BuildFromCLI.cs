@@ -1,7 +1,6 @@
 ﻿using System;
 using UnityEditor;
 using UnityEngine;
-using CSObjectWrapEditor;
 using XLua;
 
 namespace XLuaTest
@@ -32,8 +31,7 @@ namespace XLuaTest
         private static void build(string outputDir, string packageName)
         {
             Debug.Log("构建开始：输出目录 " + outputDir);
-            Generator.ClearAll();
-            Generator.GenAll();
+            // the generated code is part of every compile (XLua.SourceGenerator): nothing to generate first
 
             var levels = new string[0];
             var locationPathName = string.Format("{0}/{1}", outputDir, packageName);

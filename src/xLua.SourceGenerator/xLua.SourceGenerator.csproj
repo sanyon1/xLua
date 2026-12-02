@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    XLua.SourceGenerator: generates the xLua code (wraps, delegate and interface bridges, value
+    type packing, registration) into every assembly that references XLua.Core, while it compiles,
+    from the configuration attributes of that assembly (see XLua.Core GenAttributes.cs).
+
+    Built against Microsoft.CodeAnalysis 3.8, the version Unity runs source generators with
+    (2022.3 and 6000). The Unity package carries the DLL as a RoslynAnalyzer; the XLua.Core NuGet
+    package carries it under analyzers/dotnet/cs.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>XLua.SourceGenerator</AssemblyName>
+    <RootNamespace>XLua.SourceGenerator</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <NoWarn>$(NoWarn);RS1035;RS2008</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="3.8.0" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

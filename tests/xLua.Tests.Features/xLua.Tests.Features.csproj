@@ -2,8 +2,8 @@
 
   <!--
     The checks of the Unity hotfix suite (tests/unity-verification/hotfix/Assets, but Editor) built
-    for .NET from the same files, without generated code: XLuaGenerate makes the code for
-    xLua.Tests.Features.GenCode from this program and its library (HfAsm), which is what runs.
+    for .NET from the same files, with its other assembly (HfAsm, Lib): each gets the code generated
+    from its own configuration and is woven by the XLua.Hotfix package.
   -->
   <PropertyGroup>
     <AssemblyName>XLuaFeatures</AssemblyName>

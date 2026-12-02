@@ -2,23 +2,9 @@ using XLua;
 using System.Collections.Generic;
 using System;
 
-public static class XLuaTestCfg
-{
-    [LuaCallCSharp]
-    public static List<Type> lua_call_cs = new List<Type>()
-    {
-        typeof(AccessByGenGode),
-    };
-
-    [Hotfix]
-    public static List<Type> hotfix
-    {
-        get
-        {
-            return new List<Type>() { typeof(CalcByConfig) };
-        }
-    }
-}
+// types of this assembly configured on the assembly instead of on the types themselves
+[assembly: LuaCallCSharp(typeof(AccessByGenGode))]
+[assembly: Hotfix(typeof(CalcByConfig))]
 
 [LuaCallCSharp]
 [Hotfix]
@@ -74,10 +60,6 @@ public class XLuaTest
 
     public static void Main()
     {
-#if XLUA_GEN_CODE
-        // Outside Unity nothing calls the generated registration, so it has to come first.
-        XLua.XLuaGenRegister.Register();
-#endif
         LuaEnv luaenv = new LuaEnv();
         luaenv.DoString("CS.System.Console.WriteLine('hello world')");
         

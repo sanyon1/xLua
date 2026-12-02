@@ -1,142 +1,115 @@
-# xLua的配置
+# XLua configuration
 
-xLua所有的配置都支持三种方式：打标签；静态列表；动态列表。
+xLua generates its code while your code compiles: XLua.SourceGenerator runs inside the C# compiler, in Unity (a Roslyn analyzer of the package) and in .NET builds (part of the XLua.Core NuGet package). There is no menu to run and no generated file to keep: the code is part of every compile, in every assembly that has xLua configuration.
 
-配置有两必须两建议：
+The configuration is read from the source and the metadata of the assembly being compiled, never by running code. So it takes two forms only:
 
-* 列表方式均必须是static的字段/属性
-* 列表方式均必须放到一个static类
-* 建议不用标签方式
-* 建议列表方式配置放Editor目录（如果是Hotfix配置，而且类位于Assembly-CSharp.dll之外的其它dll，必须放Editor目录）
+**On a type of the assembly**
 
-**打标签**
-
-xLua用白名单来指明生成哪些代码，而白名单通过attribute来配置，比如你想从lua调用c#的某个类，希望生成适配代码，你可以为这个类型打一个LuaCallCSharp标签：
-
-```csharp
-
+~~~csharp
 [LuaCallCSharp]
-publicclassA
+public class Shop
 {
-
 }
+~~~
 
-```
+**On the assembly, naming types of any assembly**
 
-该方式方便，但在il2cpp下会增加不少的代码量，不建议使用。
+For a system API, a library without source code or a constructed generic type, which you cannot mark, name the types on the assembly. Any file of the assembly will do:
 
-**静态列表**
+~~~csharp
+[assembly: LuaCallCSharp(typeof(GameObject), typeof(Dictionary<string, int>))]
+[assembly: CSharpCallLua(typeof(Action<string>))]
+~~~
 
-有时我们无法直接给一个类型打标签，比如系统api，没源码的库，或者实例化的泛化类型，这时你可以在一个静态类里声明一个静态字段，该字段的类型除BlackList和AdditionalProperties之外只要实现了IEnumerable&lt;Type&gt;就可以了（这两个例外后面具体会说），然后为这字段加上标签：
+Attribute arguments can only be `typeof(...)`, constants and strings, so the compiler itself makes sure every configuration can be read. Lists computed by code (reflection, LINQ) and filter functions (`Func<MemberInfo, bool>`) are not supported.
 
-```csharp
-
-[LuaCallCSharp]
-public static List<Type> mymodule_lua_call_cs_list = new List<Type>()
-{
-    typeof(GameObject),
-    typeof(Dictionary<string, int>),
-};
-
-```
-
-这个字段需要放到一个 **静态类** 里头，建议放到 **Editor目录** 。
-
-**动态列表**
-
-声明一个静态属性，打上相应的标签即可。
-
-```csharp
-
-[Hotfix]
-public static List<Type> by_property
-{
-    get
-    {
-        return (from type in Assembly.Load("Assembly-CSharp").GetTypes()
-                where type.Namespace == "XXXX"
-                select type).ToList();
-    }
-}
-
-```
-
-Getter是代码，你可以实现很多效果，比如按名字空间配置，按程序集配置等等。
-
-这个属性需要放到一个 **静态类** 里头，建议放到 **Editor目录** 。
+**Each assembly generates its own code.** The code for the types an assembly names goes into that assembly and registers itself before the first `LuaEnv` is created (Unity: on load; .NET: when a `LuaEnv` is created, for every assembly of the program). Configure a type in the assembly that uses it; a configuration in an `Editor` folder applies to the editor assembly only.
 
 ### XLua.LuaCallCSharp
 
-一个C#类型加了这个配置，xLua会生成这个类型的适配代码（包括构造该类型实例，访问其成员属性、方法，静态属性、方法），否则将会尝试用性能较低的反射方式来访问。
+xLua generates the adapter code for these types: constructing instances, and accessing their fields, properties, methods, operators, indexers and events. Other types are reached by reflection, which is slower.
 
-一个类型的扩展方法（Extension Methods）加了这配置，也会生成适配代码并追加到被扩展类型的成员方法上。
+Marking a static class of extension methods also generates their adapter code and adds them to the methods of the extended types.
 
-xLua只会生成加了该配置的类型，不会自动生成其父类的适配代码，当访问子类对象的父类方法，如果该父类加了LuaCallCSharp配置，则执行父类的适配代码，否则会尝试用反射来访问。
+xLua only generates code for the types listed, not for their base types. When a member of a base type is called on an object, the base type's code is used if the base type is configured, reflection otherwise.
 
-反射访问除了性能不佳之外，在il2cpp下还有可能因为代码剪裁而导致无法访问，后者可以通过下面介绍的ReflectionUse标签来避免。
+Reflection is not only slower, it can also fail under IL2CPP when the member was stripped. [ReflectionUse] keeps a type from being stripped.
 
 ### XLua.ReflectionUse
 
-一个C#类型类型加了这个配置，xLua会生成link.xml阻止il2cpp的代码剪裁。
+Types Lua reaches by reflection. In a Unity build, xLua keeps them (and the [LuaCallCSharp] types) from managed code stripping. Extension methods need [LuaCallCSharp] or [ReflectionUse] on their class to be found by Lua.
 
-对于扩展方法，必须加上 `LuaCallCSharp` 或者 `ReflectionUse` 才可以被访问到。
-
-建议所有要在Lua访问的类型，要么加LuaCallCSharp，要么加上ReflectionUse，这才能够保证在各平台都能正常运行。
+~~~csharp
+[assembly: ReflectionUse(typeof(System.Linq.Enumerable))]
+~~~
 
 ### XLua.DoNotGen
 
-指明一个类里头的部分函数、字段、属性不生成代码，通过反射访问。
+Members of a type that get no generated code and are reached by reflection when first used, while the rest of the type has generated code:
 
-只能标准 `Dictionary<Type, List<string>>` 的field或者property。key指明的是生效的类，value是一个列表，配置的是不生成代码的函数、字段、属性的名字。
+~~~csharp
+[assembly: DoNotGen(typeof(UnityEngine.Animator), "GetBehaviours", "StartRecording")]
+~~~
 
-和ReflectionUse的区别是：1、ReflectionUse指明的是整个类；2、当第一次访问一个函数（字段、属性）时，ReflectionUse会把整个类都wrap，而DoNotGen只wrap该函数（字段、属性），换句话DoNotGen更lazy一些；
-
-和BlackList的区别是：1、BlackList配了就不能用；2、BlackList能指明某重载函数，DoNotGen不能；
+Compared with ReflectionUse, which covers a whole type, DoNotGen is lazier: only the named members are reflected, and only when first used. Compared with BlackList, the members stay usable from Lua.
 
 ### XLua.CSharpCallLua
 
-如果希望把一个lua函数适配到一个C# delegate（一类是C#侧各种回调：UI事件，delegate参数，比如List&lt;T&gt;:ForEach；另外一类场景是通过LuaTable的Get函数指明一个lua函数绑定到一个delegate）。或者把一个lua table适配到一个C# interface，该delegate或者interface需要加上该配置。
+Delegates a Lua function is turned into (callbacks, events, `LuaTable.Get` of a function) and interfaces a Lua table is turned into need this configuration:
+
+~~~csharp
+[CSharpCallLua]
+public delegate int Calc(int a, int b);
+
+[assembly: CSharpCallLua(typeof(Action<string>), typeof(System.Collections.IEnumerator))]
+~~~
 
 ### XLua.GCOptimize
 
-一个C#纯值类型（注：指的是一个只包含值类型的struct，可以嵌套其它只包含值类型的struct）或者C#枚举值加上了这个配置。xLua会为该类型生成gc优化代码，效果是该值类型在lua和c#间传递不产生（C#）gc alloc，该类型的数组访问也不产生gc。各种无GC的场景，可以参考 `05_Gc` 例子。
+A struct of value types only (it can contain other such structs) or an enum with this configuration is passed between Lua and C# without allocating, arrays of it included. See the 05_NoGc example.
 
-除枚举之外，包含无参构造函数的复杂类型，都会生成lua table到该类型，以及改类型的一维数组的转换代码，这将会优化这个转换的性能，包括更少的gc alloc。
+~~~csharp
+[GCOptimize]
+public struct Pos { public float x, y; }
+
+[assembly: GCOptimize(typeof(UnityEngine.Vector3))]
+[assembly: GCOptimize(OptimizeFlag.PackAsTable, typeof(Pos2))]
+~~~
+
+Other types (classes with a parameterless constructor, structs with reference fields) get code that converts a Lua table into them without reflection.
+
+GCOptimize also applies in the assemblies that reference the one configuring it: every assembly that passes the type carries its own packing code. The package configures the common UnityEngine value types (Vector2/3/4, Color, Quaternion, Ray, Ray2D, Bounds).
 
 ### XLua.AdditionalProperties
 
-这个是GCOptimize的扩展配置，有的时候，一些struct喜欢把field做成是私有的，通过property来访问field，这时就需要用到该配置（默认情况下GCOptimize只对public的field打解包）。
+GCOptimize packs the public fields of a struct. Properties to pack along with them, for a struct whose fields are private:
 
-标签方式比较简单，配置方式复杂一点，要求是 `Dictionary<Type, List<string>>` 类型，Dictionary 的 Key 是要生效的类型，Value 是属性名列表。可以参考XLua对几个UnityEngine下值类型的配置，SysGCOptimize类。
+~~~csharp
+[assembly: AdditionalProperties(typeof(UnityEngine.Ray), "origin", "direction")]
+~~~
+
+or [AdditionalProperties] on the property itself.
 
 ### XLua.BlackList
 
-如果你不要生成一个类型的一些成员的适配代码，你可以通过这个配置来实现。
+A member that gets no generated code: [BlackList] on the member, or on the assembly naming the type, the member and, for one overload of a method, the full names of its parameter types:
 
-标签方式比较简单，对应的成员上加就可以了。
+~~~csharp
+[assembly: BlackList("UnityEngine.GameObject", "networkView")]
+[assembly: BlackList(typeof(System.IO.FileInfo), "GetAccessControl", "System.Security.AccessControl.AccessControlSections")]
+~~~
 
-由于考虑到有可能需要把重载函数的其中一个重载列入黑名单，配置方式比较复杂，类型是 `List<List<string>>`，对于每个成员，在第一层List有一个条目，第二层List是个string的列表，第一个string是类型的全路径名，第二个string是成员名，如果成员是一个方法，还需要从第三个string开始，把其参数的类型全路径全列出来。
+The type can be given by name, for a type that does not exist everywhere the code compiles. Blacklists apply in the assemblies that reference the one declaring them; the package blacklists engine members some platforms do not have. Members that generated code cannot handle (pointers, `Span` and other ref structs, ref returns) are left out without configuration.
 
-例如下面是对 GameObject 的一个属性以及FileInfo的一个方法列入黑名单：
+### XLua.Hotfix
 
-```csharp
+Types whose methods Lua can replace at run time, see [Hotfix](Hotfix_EN.md). On the assembly it names types of that assembly only: each assembly is woven on its own, and naming a type of another assembly gets a build warning.
 
-[BlackList]
-public static List<List<string>> BlackList = new List<List<string>>()  {
-    new List<string>(){"UnityEngine.GameObject", "networkView"},
-    //new List<string>(){ typeof(UnityEngine.GameObject).FullName, "networkView"},
-    new List<string>(){"System.IO.FileInfo", "GetAccessControl", "System.Security.AccessControl.AccessControlSections"},
-    //new List<string>(){ typeof(System.IO.FileInfo).FullName, "GetAccessControl",typeof(System.Security.AccessControl.AccessControlSections).FullName },
-};
+~~~csharp
+[Hotfix]
+public class Calc { }
 
-```
-
-### 下面是生成期配置，必须放到Editor目录下
-
-### CSObjectWrapEditor.GenPath
-
-配置生成代码的放置路径，类型是string。默认放在&quot;Assets/XLua/Gen/&quot;下。
-
-### CSObjectWrapEditor.GenCodeMenu
-
-该配置用于生成引擎的二次开发，一个无参数函数加了这个标签，在执行&quot;XLua/Generate Code&quot;菜单时会触发这个函数的调用。
+[assembly: Hotfix(typeof(CalcByConfig), typeof(Generic<>))]
+[assembly: Hotfix(HotfixFlag.IgnoreProperty, typeof(Inventory))]
+~~~

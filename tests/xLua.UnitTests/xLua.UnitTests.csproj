@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The xLua unit tests of the Unity project, run on XLua.Core without generated code. -->
+  <!-- The xLua unit tests of the Unity project, run on XLua.Core with the code generated for them. -->
   <PropertyGroup>
     <AssemblyName>XLuaUnitTest</AssemblyName>
     <XLuaUnitTestSrc>$(XLuaUnitySrc)Tests/UnitTest/</XLuaUnitTestSrc>

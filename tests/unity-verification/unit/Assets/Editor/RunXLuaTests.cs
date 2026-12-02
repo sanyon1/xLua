@@ -15,11 +15,6 @@ public static class RunXLuaTests
         EditorApplication.update += Tick;
     }
 
-    public static void Gen()
-    {
-        CSObjectWrapEditor.Generator.GenAll();
-    }
-
     public static void Run()
     {
         SessionState.SetBool(Key, true);

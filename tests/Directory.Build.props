@@ -1,6 +1,9 @@
 <Project>
 
-  <!-- Shared by the .NET test programs: they run against XLua.Core and the Windows x64 native library. -->
+  <!--
+    Shared by the .NET test programs: they run against XLua.Core and the Windows x64 native library,
+    with the code XLua.SourceGenerator generates while they compile.
+  -->
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -11,10 +14,14 @@
     <DefineConstants>$(DefineConstants);XLUA_GENERAL</DefineConstants>
     <NoWarn>CS0618;CS0649;CS0414;CS0168;CS0219;CS0162;CS0109;CS0108;CS0436</NoWarn>
     <XLuaUnitySrc>$(MSBuildThisFileDirectory)../src/xLua.Unity/Assets/</XLuaUnitySrc>
+    <!-- the generated code, for looking at it: obj/<config>/<tfm>/generated -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath>obj/generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../src/xLua.Core/XLua.Core.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/xLua.SourceGenerator/xLua.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <None Include="$(XLuaUnitySrc)xLua/Plugins/x86_64/xlua.dll" Link="xlua.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 

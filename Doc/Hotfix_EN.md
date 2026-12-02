@@ -4,9 +4,7 @@
 
 (It is recommended that you use HOTFIX_ENABLE only for mobile phone build versions or for developing a patch in the editor, but not for usual development codes)
 
-2. Execute the XLua/Generate Code menu.
-
-3. This step will be automatically carried out in injection and construction of mobile phone packages. You need to manually execute the "XLua/Hotfix Inject In Editor" menu when developing a hotfix in the editor. After successful injection, "hotfix inject finish!" or "had injected!" will be printed.
+2. That is all: the code hotfix needs is generated while your code compiles (XLua.SourceGenerator), and the methods of [Hotfix] types are woven right after each assembly compiles, in the editor and in every build (Unity: the package's IL post processor; .NET: the XLua.Hotfix package).
 
 ## Constraints
 
@@ -46,32 +44,17 @@ util.hotfix_ex(class, method_name, fix)
 
 ## Tag the type of hotfix
 
-Like other configurations, there are two methods:
-
-Configure a list in the static field or property of a static type. Properties can be used to implement more complex configurations, such as whitelisting based on Namespace. 
+Like other configurations (see [XLua configuration](Configure_EN.md)), mark the type, or name types of the same assembly on the assembly:
 
 ~~~csharp
-public static class HotfixCfg
-{
-    [Hotfix]
-    public static List<Type> by_field = new List<Type>()
-    {
-        typeof(HotFixSubClass),
-        typeof(GenericClass<>),
-    };
+[Hotfix]
+public class HotFixSubClass { }
 
-    [Hotfix]
-    public static List<Type> by_property
-    {
-        get
-        {
-            return (from type in Assembly.Load("Assembly-CSharp").GetTypes()
-                    where type.Namespace == "XXXX"
-                    select type).ToList();
-        }
-    }
-}
+[assembly: Hotfix(typeof(HotFixSubClass2), typeof(GenericClass<>))]
+[assembly: Hotfix(HotfixFlag.IgnoreProperty, typeof(Inventory))]
 ~~~
+
+Each assembly is woven on its own, so [assembly: Hotfix] only applies to the types of its own assembly; naming a type of another assembly gets a build warning.
 
 ## Hotfix Flag
 

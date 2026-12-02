@@ -1,135 +1,115 @@
 # XLua configuration
 
-All xLua configurations support three methods: tagging, static lists, and dynamic lists.
+xLua generates its code while your code compiles: XLua.SourceGenerator runs inside the C# compiler, in Unity (a Roslyn analyzer of the package) and in .NET builds (part of the XLua.Core NuGet package). There is no menu to run and no generated file to keep: the code is part of every compile, in every assembly that has xLua configuration.
 
-There are two requirements and two recommended items for configuration:
+The configuration is read from the source and the metadata of the assembly being compiled, never by running code. So it takes two forms only:
 
-* List mode must use static fields/properties.
-* List mode must be placed in a static type.
-* Using tagging is not recommended.
-* Placing the list mode configuration in the Editor directory is recommended.
-
-**Tagging**
-
-xLua uses a whitelist to indicate which code is to be generated, and the whitelist is configured via attributes. For example, if you want to call a C# type from Lua or you want to generate the adaptation code, you can add a LuaCallCSharp tag for this type:
+**On a type of the assembly**
 
 ~~~csharp
 [LuaCallCSharp]
-publicclassA
+public class Shop
 {
-
 }
 ~~~
 
-This mode is convenient, but it will increase the code on the il2cpp and therefore is not recommended.
+**On the assembly, naming types of any assembly**
 
-**Static list**
-
-Sometimes we cannot directly tag a type, such as a system API, a library without source code, or an instantiated generic type. In this case, you can declare a static field in a static type. This field can be any type except for BlackList and AdditionalProperties, as long as IEnumerable&lt;Type&gt; is implemented (these two exceptions will be specifically described later). Then add a tag to this field:
+For a system API, a library without source code or a constructed generic type, which you cannot mark, name the types on the assembly. Any file of the assembly will do:
 
 ~~~csharp
-[LuaCallCSharp]
-public static List<Type> mymodule_lua_call_cs_list = new List<Type>()
-{
-    typeof(GameObject),
-    typeof(Dictionary<string, int>),
-};
+[assembly: LuaCallCSharp(typeof(GameObject), typeof(Dictionary<string, int>))]
+[assembly: CSharpCallLua(typeof(Action<string>))]
 ~~~
 
-This field needs to be placed in a **static type** and placing it in the **Editor directory** is recommended.
+Attribute arguments can only be `typeof(...)`, constants and strings, so the compiler itself makes sure every configuration can be read. Lists computed by code (reflection, LINQ) and filter functions (`Func<MemberInfo, bool>`) are not supported.
 
-**Dynamic list**
-
-Declare a static property and tag it accordingly.
-
-~~~csharp
-[Hotfix]
-public static List<Type> by_property
-{
-    get
-    {
-        return (from type in Assembly.Load("Assembly-CSharp").GetTypes()
-                where type.Namespace == "XXXX"
-                select type).ToList();
-    }
-}
-~~~
-
-Getter is code. You can use it to implement a lot of results, such as configuration by namespace, configuration by assembly, and so on.
-
-This property needs to be placed in a **static type** and placing it in the **Editor directory** is recommended.
+**Each assembly generates its own code.** The code for the types an assembly names goes into that assembly and registers itself before the first `LuaEnv` is created (Unity: on load; .NET: when a `LuaEnv` is created, for every assembly of the program). Configure a type in the assembly that uses it; a configuration in an `Editor` folder applies to the editor assembly only.
 
 ### XLua.LuaCallCSharp
 
-When adding this configuration for a C# type, xLua will generate the adapter code for this type (including constructing an instance for the type, and accessing its member properties & methods and static properties & methods). Otherwise, it will try to gain access using the reflection mode with lower performance.
+xLua generates the adapter code for these types: constructing instances, and accessing their fields, properties, methods, operators, indexers and events. Other types are reached by reflection, which is slower.
 
-Adding this configuration to the Extension Methods of a type will also generate the adaptation code and append it to the member methods of the extended type.
+Marking a static class of extension methods also generates their adapter code and adds them to the methods of the extended types.
 
-XLua will only generate the type loaded with this configuration. It will not automatically generate the adaptation code of its parent type. When accessing the parent type method of the child type object, if the parent type has the LuaCallCSharp configuration, the parent type's adaptation code will be executed. Otherwise it will try to gain access using the reflection mode.
+xLua only generates code for the types listed, not for their base types. When a member of a base type is called on an object, the base type's code is used if the base type is configured, reflection otherwise.
 
-The reflection mode access not only has poor performance, but also may cause failed access on the il2cpp due to code stripping. This problem can be avoided through the ReflectionUse tag, which is described below.
+Reflection is not only slower, it can also fail under IL2CPP when the member was stripped. [ReflectionUse] keeps a type from being stripped.
 
 ### XLua.ReflectionUse
 
-When adding this configuration to a C# type, xLua generates a link.xml to block code stripping on the il2cpp.
+Types Lua reaches by reflection. In a Unity build, xLua keeps them (and the [LuaCallCSharp] types) from managed code stripping. Extension methods need [LuaCallCSharp] or [ReflectionUse] on their class to be found by Lua.
 
-For extension methods, you must add LuaCallCSharp or ReflectionUse to make them accessible.
-
-It is recommended that all types to be accessed in Lua have the LuaCallCSharp or ReflectionUse tag, to insure their proper operation on all platforms.
+~~~csharp
+[assembly: ReflectionUse(typeof(System.Linq.Enumerable))]
+~~~
 
 ### XLua.DoNotGen
 
-This indicates that some of the functions, fields, and properties in a type do not generate code and are accessed through the reflection mode.
+Members of a type that get no generated code and are reached by reflection when first used, while the rest of the type has generated code:
 
-Only the fields or properties in the standard Dictionary<Type, List<string>> can be used. The key indicates the effective type. Value is a list. The name of the functions, fields, and properties with no code generated are configured.
+~~~csharp
+[assembly: DoNotGen(typeof(UnityEngine.Animator), "GetBehaviours", "StartRecording")]
+~~~
 
-The differences from ReflectionUse are: 1. ReflectionUse specifies the entire type; 2. Upon the first access to a function (field, property), ReflectionUse will wrap the entire type, while DoNotGen will only wrap the function (field, property). In other words, DoNotGen is lazier.
-
-The differences from BlackList are: 1. BlackList cannot be used when it is configured. 2. BlackList can specify an overloaded function, while DoNotGen cannot.
+Compared with ReflectionUse, which covers a whole type, DoNotGen is lazier: only the named members are reflected, and only when first used. Compared with BlackList, the members stay usable from Lua.
 
 ### XLua.CSharpCallLua
 
-This allows you to adapt a Lua function to a C# delegate (one scenario is various callbacks at the C# side: UI events, delegate parameters, such as List&lt;T&gt;:ForEach; another scenario is to use the Get function of LuaTable to indicate that a Lua function is bound to a delegate), or to adapt a Lua table to a C# interface. The delegate or interface needs this configuration.
+Delegates a Lua function is turned into (callbacks, events, `LuaTable.Get` of a function) and interfaces a Lua table is turned into need this configuration:
+
+~~~csharp
+[CSharpCallLua]
+public delegate int Calc(int a, int b);
+
+[assembly: CSharpCallLua(typeof(Action<string>), typeof(System.Collections.IEnumerator))]
+~~~
 
 ### XLua.GCOptimize
 
-A C# pure value type (Note: It refers to a struct that contains only the value type, and it can nest other structs that contain only the value type) or a C# enumerated value has this configuration. xLua generates gc-optimized code for this type. The result is that the value type is passed between Lua and C# with no (C#)gc alloc generated, and that no gc is generated during array access to this type. For various GC-free scenarios, refer to the 05\_NoGc example.
+A struct of value types only (it can contain other such structs) or an enum with this configuration is passed between Lua and C# without allocating, arrays of it included. See the 05_NoGc example.
 
-Any type except enumeration (including the complex types that contain parameterless constructors) will generate Lua tables for that type, as well as the conversion code of a one-dimensional array with modified type. This will optimize the performance of this conversion, including fewer gc allocs.
+~~~csharp
+[GCOptimize]
+public struct Pos { public float x, y; }
+
+[assembly: GCOptimize(typeof(UnityEngine.Vector3))]
+[assembly: GCOptimize(OptimizeFlag.PackAsTable, typeof(Pos2))]
+~~~
+
+Other types (classes with a parameterless constructor, structs with reference fields) get code that converts a Lua table into them without reflection.
+
+GCOptimize also applies in the assemblies that reference the one configuring it: every assembly that passes the type carries its own packing code. The package configures the common UnityEngine value types (Vector2/3/4, Color, Quaternion, Ray, Ray2D, Bounds).
 
 ### XLua.AdditionalProperties
 
-This is GCOptimize's extended configuration. Sometimes, some structs want to make the field private and access the field through the property. In this case, you need to use this configuration (by default, GCOptimize only packetizes/depacketizes the public field).
+GCOptimize packs the public fields of a struct. Properties to pack along with them, for a struct whose fields are private:
 
-The tagging mode is relatively simple and the configuration mode is complicated. The requirements are that Dictionary&lt;Type, List&lt;string&gt;&gt; type, and the Key of the Dictionary are effective types; and value is the list of property names. See xLua's configuration of several UnityEngine value types and the SysGCOptimize type.
+~~~csharp
+[assembly: AdditionalProperties(typeof(UnityEngine.Ray), "origin", "direction")]
+~~~
+
+or [AdditionalProperties] on the property itself.
 
 ### XLua.BlackList
 
-If you do not want to generate an adaption code for a member of a type, you can implement it with this configuration.
-
-The tagging method is relatively simple, and the corresponding member can be added.
-
-Considering that it may be necessary to add one of the overloaded functions to the blacklist, the configuration is more complicated. The type is List&lt;List&lt;string&gt;&gt;. For each member, the first-level list has only one entry and the second-level list is a string list. The first string is the full path name of the type, the second string is the member name. If the member is a method, you also need to list the full path of the type of its parameters starting from the third string.
-
-For example, the following adds a property of GameObject and a method of FileInfo to the blacklist:
+A member that gets no generated code: [BlackList] on the member, or on the assembly naming the type, the member and, for one overload of a method, the full names of its parameter types:
 
 ~~~csharp
-[BlackList]
-public static List<List<string>> BlackList = new List<List<string>>()  {
-    new List<string>(){"UnityEngine.GameObject", "networkView"},
-    //new List<string>(){ typeof(UnityEngine.GameObject).FullName, "networkView"},
-    new List<string>(){"System.IO.FileInfo", "GetAccessControl", "System.Security.AccessControl.AccessControlSections"},
-    //new List<string>(){ typeof(System.IO.FileInfo).FullName, "GetAccessControl",typeof(System.Security.AccessControl.AccessControlSections).FullName },
-};
+[assembly: BlackList("UnityEngine.GameObject", "networkView")]
+[assembly: BlackList(typeof(System.IO.FileInfo), "GetAccessControl", "System.Security.AccessControl.AccessControlSections")]
 ~~~
 
-### The following is the generator configuration, which must be placed in the Editor directory.
+The type can be given by name, for a type that does not exist everywhere the code compiles. Blacklists apply in the assemblies that reference the one declaring them; the package blacklists engine members some platforms do not have. Members that generated code cannot handle (pointers, `Span` and other ref structs, ref returns) are left out without configuration.
 
-### CSObjectWrapEditor.GenPath
+### XLua.Hotfix
 
-Configures the path of the generated code, with the type being a string. By default, it is plated in &quot;Assets/XLua/Gen/&quot;.
+Types whose methods Lua can replace at run time, see [Hotfix](Hotfix_EN.md). On the assembly it names types of that assembly only: each assembly is woven on its own, and naming a type of another assembly gets a build warning.
 
-### CSObjectWrapEditor.GenCodeMenu
+~~~csharp
+[Hotfix]
+public class Calc { }
 
-This configuration is used for secondary development of the build engine. When adding this tag to a parameterless function, it will trigger calling the function when executing the &quot;XLua/Generate Code&quot; menu.
-
+[assembly: Hotfix(typeof(CalcByConfig), typeof(Generic<>))]
+[assembly: Hotfix(HotfixFlag.IgnoreProperty, typeof(Inventory))]
+~~~

@@ -5,13 +5,6 @@ using UnityEngine;
 
 public static class Build
 {
-    public static void Gen()
-    {
-        CSObjectWrapEditor.Generator.GenAll();
-        AssetDatabase.Refresh();
-        Debug.Log("GEN_FLAG_IN_EDITOR=" + XLua.DelegateBridge.Gen_Flag);
-    }
-
     public static void CheckEditor()
     {
         Debug.Log("GEN_FLAG_IN_EDITOR=" + XLua.DelegateBridge.Gen_Flag + " asm=" + XLua.GenRegistry.GenAssemblies.Length);

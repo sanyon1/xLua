@@ -7,6 +7,8 @@ using XLua;
 using System;
 using System.IO;
 
+[assembly: CSharpCallLua(typeof(System.Action))]
+
 public class LuaEnvSingletonForTest  {
 	
 	static private LuaEnv instance = null;
@@ -26,15 +28,6 @@ public class LuaEnvSingletonForTest  {
     
 }
 
-
-public static class GenClass
-{
-    [CSharpCallLua]
-    public static List<Type> mymodule_lua_call_cs_list = new List<Type>()
-    {
-        typeof(System.Action),
-    };
-}
 
 public struct Pedding
 {

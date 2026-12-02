@@ -4,6 +4,9 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using XLua;
 
+// A Lua table returned for an IEnumerator (util.cs_generator) needs the interface's bridge.
+[assembly: CSharpCallLua(typeof(IEnumerator))]
+
 [LuaCallCSharp]
 [GCOptimize]
 public struct HfVec
@@ -86,12 +89,6 @@ public delegate int HfListed(int a, int b);
 // Same signature as HfListed but not generated: the runtime has to find a bridge function by signature.
 public delegate int HfUnlisted(int a, int b);
 
-public static class HfConfig
-{
-    // A Lua table returned for an IEnumerator (util.cs_generator) needs the interface's bridge.
-    [CSharpCallLua]
-    public static List<Type> csharp_call_lua = new List<Type>() { typeof(IEnumerator) };
-}
 
 public static class HotfixSmoke
 {

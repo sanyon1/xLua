@@ -28,6 +28,15 @@
     <RepositoryUrl>https://github.com/sanyon1/xLua</RepositoryUrl>
   </PropertyGroup>
 
+  <!--
+    The code generator travels with the runtime: a project that references the XLua.Core package
+    gets its code generated while it compiles (analyzers/dotnet/cs).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../xLua.SourceGenerator/xLua.SourceGenerator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="../xLua.SourceGenerator/bin/$(Configuration)/netstandard2.0/XLua.SourceGenerator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
   <!-- The Lua modules xLua ships, named by their path under Lua/ ("xlua/util.lua"); see EmbeddedLuaLoader. -->
   <ItemGroup>
     <EmbeddedResource Include="Lua/**/*.lua">

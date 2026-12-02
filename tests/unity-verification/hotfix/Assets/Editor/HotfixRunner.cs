@@ -23,11 +23,6 @@ public static class HotfixRunner
         AssetDatabase.SaveAssets();
     }
 
-    public static void Gen()
-    {
-        CSObjectWrapEditor.Generator.GenAll();
-    }
-
     // Nothing is injected here: the IL post processor of the package weaves every compiled
     // assembly, so play mode runs the same code a player does.
     public static void Run()

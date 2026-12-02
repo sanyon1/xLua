@@ -103,23 +103,3 @@ public class LuaTestCommon
 #endif
     }
 }
-
-#if !XLUA_GENERAL
-//注意：用户自己代码不建议在这里配置，建议通过标签来声明!!
-public class TestCaseGenConfig
-{
-
-    //lua中要使用到C#库的配置，比如C#标准库，或者Unity API，第三方库等。
-    [LuaCallCSharp]
-    public List<Type> LuaCallCSharp
-    {
-        get
-        {
-            return new List<Type>()
-            {
-                typeof(UnityEngine.TextAsset),
-            };
-        }
-    }
-}
-#endif

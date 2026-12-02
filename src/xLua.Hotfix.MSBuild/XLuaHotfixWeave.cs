@@ -63,7 +63,7 @@ namespace XLua.MSBuild
                         .ToList();
                     if (genAssemblies.Count == 0)
                     {
-                        Log.LogWarning(Path.GetFileName(Assembly) + " has hotfix types but there is no generated code to inject with yet; run XLuaGenerate.");
+                        Log.LogWarning(Path.GetFileName(Assembly) + " has hotfix types but no generated code to inject with: XLua.SourceGenerator did not run for it.");
                         return true;
                     }
 

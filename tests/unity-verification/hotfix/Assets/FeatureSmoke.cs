@@ -6,6 +6,10 @@ using System.Security.Cryptography;
 using System.Text;
 using XLua;
 
+#if UNITY_5_3_OR_NEWER
+[assembly: LuaCallCSharp(typeof(UnityEngine.MonoBehaviour), typeof(UnityEngine.WaitForSeconds))]
+#endif
+
 [CSharpCallLua]
 public delegate HfVec HfVecOp(HfVec v);
 
@@ -34,13 +38,6 @@ public class MemoryLuaLoader : ILuaLoader
 public static class FeatureSmoke
 {
 #if UNITY_5_3_OR_NEWER
-    [LuaCallCSharp]
-    public static List<Type> lua_call_cs = new List<Type>()
-    {
-        typeof(UnityEngine.MonoBehaviour),
-        typeof(UnityEngine.WaitForSeconds),
-    };
-
     // The coroutine check needs frames, so a component runs the checks and finishes the log.
     [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.AfterSceneLoad)]
     static void StartInUnity()

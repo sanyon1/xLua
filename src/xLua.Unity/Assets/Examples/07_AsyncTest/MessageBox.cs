@@ -13,6 +13,8 @@ using System.Collections.Generic;
 using System;
 using UnityEngine.Events;
 
+[assembly: CSharpCallLua(typeof(Action), typeof(Action<bool>), typeof(UnityAction))]
+
 namespace XLuaTest
 {
     public class MessageBox : MonoBehaviour
@@ -96,16 +98,5 @@ namespace XLuaTest
             cancelBtn.onClick.AddListener(oncancel);
             confirmPanel.gameObject.SetActive(true);
         }
-    }
-
-    public static class MessageBoxConfig
-    {
-        [CSharpCallLua]
-        public static List<Type> CSharpCallLua = new List<Type>()
-    {
-        typeof(Action),
-        typeof(Action<bool>),
-        typeof(UnityAction),
-    };
     }
 }

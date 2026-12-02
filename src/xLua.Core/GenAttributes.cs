@@ -9,6 +9,15 @@
 using System;
 using System.Collections.Generic;
 
+// The configuration of code generation (XLua.SourceGenerator) and hotfix. It is read from the
+// source and the metadata of the assembly being compiled, never by running code, so it takes two
+// forms only:
+//
+//   - on a type of the assembly:   [LuaCallCSharp] public class Shop { ... }
+//   - on the assembly, naming types of any assembly:
+//                                  [assembly: LuaCallCSharp(typeof(Vector3), typeof(Time))]
+//
+// Code is generated into the assembly that holds the configuration.
 namespace XLua
 {
     public enum GenFlag
@@ -18,7 +27,8 @@ namespace XLua
         GCOptimize = 1
     }
 
-    //如果你要生成Lua调用CSharp的代码，加这个标签
+    // Lua calls C# through generated code for these types.
+    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Interface | AttributeTargets.Enum | AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
     public class LuaCallCSharpAttribute : Attribute
     {
         GenFlag flag;
@@ -29,22 +39,68 @@ namespace XLua
             }
         }
 
+        Type[] types;
+        public Type[] Types { get { return types; } }
+
         public LuaCallCSharpAttribute(GenFlag flag = GenFlag.No)
         {
             this.flag = flag;
+            this.types = new Type[0];
+        }
+
+        public LuaCallCSharpAttribute(params Type[] types)
+        {
+            this.types = types ?? new Type[0];
         }
     }
 
-    //生成CSharp调用Lua，加这标签
-    //[AttributeUsage(AttributeTargets.Delegate | AttributeTargets.Interface)]
+    // C# calls Lua through these delegates and interfaces.
+    [AttributeUsage(AttributeTargets.Delegate | AttributeTargets.Interface | AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
     public class CSharpCallLuaAttribute : Attribute
     {
+        Type[] types;
+        public Type[] Types { get { return types; } }
+
+        public CSharpCallLuaAttribute()
+        {
+            types = new Type[0];
+        }
+
+        public CSharpCallLuaAttribute(params Type[] types)
+        {
+            this.types = types ?? new Type[0];
+        }
     }
 
-    //如果某属性、方法不需要生成，加这个标签
+    // A member to leave out of the generated code: on the member itself, or on the assembly naming
+    // the type, the member and, for a method, the full names of its parameter types:
+    //
+    //   [assembly: BlackList("UnityEngine.Light", "areaSize")]
+    //   [assembly: BlackList(typeof(UnityEngine.Security), "GetChainOfTrustValue", "System.String")]
+    //
+    // The type is given by name when it may not exist everywhere the code compiles.
+    [AttributeUsage(AttributeTargets.Constructor | AttributeTargets.Method | AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Event | AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
     public class BlackListAttribute : Attribute
     {
+        public string TypeName { get; private set; }
+        public string MemberName { get; private set; }
+        public string[] ParameterTypes { get; private set; }
 
+        public BlackListAttribute()
+        {
+        }
+
+        public BlackListAttribute(string typeName, string memberName, params string[] parameterTypes)
+        {
+            TypeName = typeName;
+            MemberName = memberName;
+            ParameterTypes = parameterTypes;
+        }
+
+        public BlackListAttribute(Type type, string memberName, params string[] parameterTypes)
+            : this(type == null ? null : type.FullName, memberName, parameterTypes)
+        {
+        }
     }
 
     [Flags]
@@ -54,7 +110,8 @@ namespace XLua
         PackAsTable = 1
     }
 
-    //如果想对struct生成免GC代码，加这个标签
+    // Value types passed between C# and Lua without allocating.
+    [AttributeUsage(AttributeTargets.Struct | AttributeTargets.Class | AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
     public class GCOptimizeAttribute : Attribute
     {
         OptimizeFlag flag;
@@ -66,27 +123,78 @@ namespace XLua
             }
         }
 
+        Type[] types;
+        public Type[] Types { get { return types; } }
+
         public GCOptimizeAttribute(OptimizeFlag flag = OptimizeFlag.Default)
         {
             this.flag = flag;
+            this.types = new Type[0];
+        }
+
+        public GCOptimizeAttribute(params Type[] types)
+        {
+            this.types = types ?? new Type[0];
+        }
+
+        public GCOptimizeAttribute(OptimizeFlag flag, params Type[] types)
+        {
+            this.flag = flag;
+            this.types = types ?? new Type[0];
         }
     }
 
-    //如果想在反射下使用，加这个标签
+    // Types Lua reaches by reflection: kept by the managed code stripping of Unity builds, and
+    // their extension methods are made known to Lua.
+    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Interface | AttributeTargets.Enum | AttributeTargets.Delegate | AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
     public class ReflectionUseAttribute : Attribute
     {
+        Type[] types;
+        public Type[] Types { get { return types; } }
 
+        public ReflectionUseAttribute()
+        {
+            types = new Type[0];
+        }
+
+        public ReflectionUseAttribute(params Type[] types)
+        {
+            this.types = types ?? new Type[0];
+        }
     }
 
-    //只能标注Dictionary<Type, List<string>>的field或者property
+    // Members of a type that Lua reaches by reflection when first used instead of through generated
+    // code: [assembly: DoNotGen(typeof(T), "Member", ...)].
+    [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
     public class DoNotGenAttribute : Attribute
     {
-        
+        public Type Type { get; private set; }
+        public string[] Members { get; private set; }
+
+        public DoNotGenAttribute(Type type, params string[] members)
+        {
+            Type = type;
+            Members = members;
+        }
     }
 
+    // Properties of a [GCOptimize] struct that are passed along with its fields: on the property,
+    // or [assembly: AdditionalProperties(typeof(T), "Property", ...)].
+    [AttributeUsage(AttributeTargets.Property | AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
     public class AdditionalPropertiesAttribute : Attribute
     {
+        public Type Type { get; private set; }
+        public string[] Properties { get; private set; }
 
+        public AdditionalPropertiesAttribute()
+        {
+        }
+
+        public AdditionalPropertiesAttribute(Type type, params string[] properties)
+        {
+            Type = type;
+            Properties = properties;
+        }
     }
 
     [Flags]
@@ -106,6 +214,9 @@ namespace XLua
         NoBaseProxy = 256,
     }
 
+    // Types whose methods Lua can replace at run time. On the assembly it names types of that
+    // assembly only: each assembly is woven on its own.
+    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
     public class HotfixAttribute : Attribute
     {
         HotfixFlag flag;
@@ -117,9 +228,24 @@ namespace XLua
             }
         }
 
+        Type[] types;
+        public Type[] Types { get { return types; } }
+
         public HotfixAttribute(HotfixFlag e = HotfixFlag.Stateless)
         {
             flag = e;
+            types = new Type[0];
+        }
+
+        public HotfixAttribute(params Type[] types)
+        {
+            this.types = types ?? new Type[0];
+        }
+
+        public HotfixAttribute(HotfixFlag e, params Type[] types)
+        {
+            flag = e;
+            this.types = types ?? new Type[0];
         }
     }
 
@@ -129,5 +255,3 @@ namespace XLua
     }
 
 }
-
-

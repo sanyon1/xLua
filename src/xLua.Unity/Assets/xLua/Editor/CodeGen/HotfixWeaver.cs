@@ -516,7 +516,7 @@ namespace XLua
             HotfixFlagInTool hotfixType;
             if (hotfixAttr != null)
             {
-                hotfixType = (HotfixFlagInTool)(int)hotfixAttr.ConstructorArguments[0].Value;
+                hotfixType = (HotfixFlagInTool)HotfixConfigReader.FlagOf(hotfixAttr);
             }
             else
             {

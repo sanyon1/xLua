@@ -214,30 +214,77 @@ namespace XLua
         }
 
 #if XLUA_GENERAL
-        // Without Unity there is no RuntimeInitializeOnLoadMethod to run the generated entry points,
-        // so look them up once for hosts that do not call XLua.XLuaGenRegister.Register() themselves.
-        static bool searched = false;
+        // Without Unity there is no RuntimeInitializeOnLoadMethod to run the generated entry points.
+        // XLua.SourceGenerator puts one (XLua.XLuaGenRegister.Register, internal) into every assembly
+        // with xLua configuration, so before a LuaEnv is created they are looked up in the assemblies
+        // of the program: the ones loaded and the ones the entry assembly references, directly or
+        // not, which are loaded for it. Each assembly is looked at once.
+        static readonly HashSet<string> searchedAssemblies = new HashSet<string>();
+
         internal static void EnsureRegistered()
         {
-            // a host that runs the generated entry points itself has already registered them
-            if (searched || Registered)
+            lock (sync)
             {
-                return;
-            }
-            searched = true;
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                var type = assembly.GetType("XLua.XLuaGenRegister");
-                if (type == null)
+                var pending = new Queue<Assembly>(AppDomain.CurrentDomain.GetAssemblies());
+                var entry = Assembly.GetEntryAssembly();
+                if (entry != null)
                 {
-                    continue;
+                    pending.Enqueue(entry);
                 }
-                var register = type.GetMethod("Register", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-                if (register != null)
+                while (pending.Count > 0)
                 {
-                    register.Invoke(null, null);
+                    var assembly = pending.Dequeue();
+                    if (assembly.IsDynamic || !searchedAssemblies.Add(assembly.FullName))
+                    {
+                        continue;
+                    }
+                    AssemblyName[] references;
+                    try
+                    {
+                        references = assembly.GetReferencedAssemblies();
+                    }
+                    catch (Exception)
+                    {
+                        continue;
+                    }
+                    bool usesXLua = false;
+                    foreach (var reference in references)
+                    {
+                        if (reference.Name == "XLua.Core")
+                        {
+                            usesXLua = true;
+                        }
+                        if (IsPlatformAssembly(reference.Name) || searchedAssemblies.Contains(reference.FullName))
+                        {
+                            continue;
+                        }
+                        try
+                        {
+                            pending.Enqueue(Assembly.Load(reference));
+                        }
+                        catch (Exception)
+                        {
+                            // not there: an optional reference the program does not use
+                        }
+                    }
+                    if (!usesXLua)
+                    {
+                        continue;
+                    }
+                    var type = assembly.GetType("XLua.XLuaGenRegister");
+                    var register = type == null ? null : type.GetMethod("Register", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                    if (register != null)
+                    {
+                        register.Invoke(null, null);
+                    }
                 }
             }
+        }
+
+        static bool IsPlatformAssembly(string name)
+        {
+            return name == "mscorlib" || name == "netstandard" || name == "XLua.Core"
+                || name.StartsWith("System.") || name == "System" || name.StartsWith("Microsoft.");
         }
 #endif
     }

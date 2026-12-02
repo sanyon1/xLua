@@ -1,12 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Hello world, reflection and hotfix on XLua.Core, without generated code. -->
+  <!--
+    Hello world, generated code, reflection and hotfix on XLua.Core. Hotfix support comes from the
+    XLua.Hotfix package, which tests/run-dotnet.sh packs into artifacts/nuget first, so the weaver
+    runs the way it does for a NuGet consumer.
+  -->
   <PropertyGroup>
     <AssemblyName>XLuaTest</AssemblyName>
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../../artifacts/nuget</RestoreAdditionalProjectSources>
+    <!-- packages of its own: the local package is rebuilt under the same version -->
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)obj/packages</RestorePackagesPath>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="XLuaTest.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="XLua.Hotfix" Version="2.1.16" />
   </ItemGroup>
 
 </Project>

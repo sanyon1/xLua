@@ -22,14 +22,9 @@ public static class MultiAsmSmoke
         {
             var names = string.Join(",", Array.ConvertAll(GenRegistry.GenAssemblies, a => a.GetName().Name));
             log.Line("gen assemblies: " + names);
-#if UNITY_5_3_OR_NEWER
-            // Unity generates the code for the types of an assembly definition into that assembly
+            // each assembly with xLua configuration carries the code generated for it
             log.Check("units.HfAsm registered", names.Contains("HfAsm"), true);
-            log.Check("units.Assembly-CSharp registered", names.Contains("Assembly-CSharp"), true);
-#else
-            // XLuaGenerate makes one set of code for all the assemblies it is given, built into the program
-            log.Check("units.program registered", names.Contains(typeof(MultiAsmSmoke).Assembly.GetName().Name), true);
-#endif
+            log.Check("units." + typeof(MultiAsmSmoke).Assembly.GetName().Name + " registered", names.Contains(typeof(MultiAsmSmoke).Assembly.GetName().Name), true);
         });
         log.Step("wraps", () =>
         {
@@ -52,7 +47,6 @@ public static class MultiAsmSmoke
             log.Check("wraps.delegate of other assembly", r.X + "," + r.Y, "4,6");
             log.Check("wraps.interface of other assembly", env.Global.Get<HfAsm.INamed>("m_named").Name(), "named");
         });
-#if UNITY_5_3_OR_NEWER
         log.Step("hotfix", () =>
         {
             var t = new HfAsm.HfAsmTarget();
@@ -76,12 +70,6 @@ public static class MultiAsmSmoke
             log.Check("intkey.Assembly-CSharp after other assembly", b.Twice(5), 110);
             log.Check("intkey.other assembly unaffected", a.Twice(5), 14);
         });
-#else
-        // Outside Unity the generated code is in the program, which HfAsm cannot reference, so the
-        // weaver has none to inject HfAsm with: the [Hotfix] types of a library are not injected yet.
-        log.Skipped("hotfix", "the [Hotfix] types of a library are not injected outside Unity yet");
-        log.Skipped("intkey", "the [Hotfix] types of a library are not injected outside Unity yet");
-#endif
         log.Finish();
         return log;
     }

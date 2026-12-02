@@ -10,11 +10,7 @@
 
     （建议平时开发业务代码不打开 `HOTFIX_ENABLE`，只在构建手机版本或者要在编译器下开发补丁时打开 `HOTFIX_ENABLE`）
 
-2. 在菜单中找到 "XLua/Generate Code" 按钮并单击。
-
-3. 注入，构建手机包这个步骤会在构建时自动进行，编辑器下开发补丁需要手动执行 "XLua/Hotfix Inject In Editor" 菜单。打印 “hotfix inject finish!” 或者 “had injected!” 才算成功，否则会打印错误信息。
-
-    如果已经打印了 “hotfix inject finish!” 或者 “had injected!”，执行 `xlua.hotfix` 仍然报类似 “xlua.access, no field __Hitfix0_Update” 的错误，要么是该类没配置到 Hotfix 列表，要么是注入成功后，又触发了编译，覆盖了注入结果。
+2. 不需要别的步骤：hotfix 需要的代码在编译时生成（XLua.SourceGenerator），每个程序集编译完后自动注入 [Hotfix] 类型的方法，编辑器和每次构建都一样（Unity：包的 IL post processor；.NET：XLua.Hotfix 包）。
 
 ## 局限性
 
@@ -60,33 +56,14 @@ end)
 
 ！！注意，方式一在高版本 Unity 不支持
 
-方式二：在一个静态类的静态字段或者属性里头配置一个列表。属性可以用于实现的比较复杂的配置，比如根据命名空间做白名单。
-
-！！注意，高版本 Unity 需要把配置文件放 Editor 目录下
+方式二：在程序集上列出同一程序集的类型（见 [XLua 的配置](configure.md)）：
 
 ```csharp
-//如果涉及到Assembly-CSharp.dll之外的其它dll，如下代码需要放到Editor目录
-public static class HotfixCfg
-{
-    [Hotfix]
-    public static List<Type> by_field = new List<Type>()
-    {
-        typeof(HotFixSubClass),
-        typeof(GenericClass<>),
-    };
-
-    [Hotfix]
-    public static List<Type> by_property
-    {
-        get
-        {
-            return (from type in Assembly.Load("Assembly-CSharp").GetTypes()
-                    where type.Namespace == "XXXX"
-                    select type).ToList();
-        }
-    }
-}
+[assembly: Hotfix(typeof(HotFixSubClass), typeof(GenericClass<>))]
+[assembly: Hotfix(HotfixFlag.IgnoreProperty, typeof(Inventory))]
 ```
+
+每个程序集单独注入，所以 [assembly: Hotfix] 只对本程序集的类型有效，列出其它程序集的类型会在构建时给出警告。不再支持在静态字段或属性里配置列表。
 
 ## Hotfix Flag
 

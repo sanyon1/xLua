@@ -4,10 +4,6 @@ public static class Program
 {
     public static int Main()
     {
-#if XLUA_GEN_CODE
-        // Outside Unity nothing calls the generated registration, so it has to come first.
-        XLua.XLuaGenRegister.Register();
-#endif
         int failed = HotfixSmoke.Run().Fail;
         failed += MultiAsmSmoke.Run().Fail;
         failed += FeatureSmoke.Run().Fail;

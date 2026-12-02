@@ -28,7 +28,7 @@ Reference the `XLua.Hotfix` package next to `XLua.Core`. It is a build-only pack
 <PackageReference Include="XLua.Hotfix" Version="2.1.16" PrivateAssets="all" />
 ```
 
-Set the `XLuaHotfix` property to `false` to turn weaving off. Types can also be named on the assembly, `[assembly: Hotfix(typeof(...))]`, in the same assembly as the types. `HotfixFlag.IntKey` is not supported: such types are injected in the default mode. For detailed usage, see the [Hotfix Operation Guide](../Doc/hotfix.md).
+Set the `XLuaHotfix` property to `false` to turn weaving off. Types can also be named on the assembly, `[assembly: Hotfix(typeof(...))]`, in the same assembly as the types. For detailed usage, see the [Hotfix Operation Guide](../Doc/hotfix.md).
 
 The packages are not published. `tests/run-dotnet.sh` packs them into `artifacts/nuget`; add that folder as a package source to use them.
 

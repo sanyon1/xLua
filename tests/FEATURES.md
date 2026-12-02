@@ -36,7 +36,7 @@ with the verified editors (2022.3.0f1, 6000.0.23f1); .NET by `tests/run-dotnet.s
 | F16 | Hotfix of events | hotfix |
 | F17 | Hotfix of methods returning `IEnumerator` (`util.cs_generator`) | hotfix |
 | F18 | Hotfix of `async` methods | hotfix |
-| F19 | Hotfix configuration warnings at build time (`HotfixFlag.IntKey`, `[assembly: Hotfix]` naming a type of another assembly) | hotfix, `tests/run-dotnet.sh` |
+| F19 | Hotfix configuration warnings at build time (`[assembly: Hotfix]` naming a type of another assembly) | hotfix, `tests/run-dotnet.sh` |
 | F20 | Coroutines written in Lua (`util.cs_generator` run by `MonoBehaviour.StartCoroutine`) | hotfix suite (`FeatureCoroutineRunner`) |
 | F21 | luasocket (`socket`, not in the WebGL library) | hotfix suite (`FeatureSmoke`) |
 | F22 | Managed code stripping at the highest level | every player (hotfix, unit, consumer) |

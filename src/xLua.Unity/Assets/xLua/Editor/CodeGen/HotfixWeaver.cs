@@ -28,7 +28,6 @@ namespace XLua
         IgnoreProperty = 4,
         IgnoreNotPublic = 8,
         Inline = 16,
-        IntKey = 32,
         AdaptByDelegate = 64,
         IgnoreCompilerGenerated = 128,
         NoBaseProxy = 256,
@@ -525,14 +524,6 @@ namespace XLua
                     return true;
                 }
                 hotfixType = (HotfixFlagInTool)hotfixCfg[type.FullName];
-            }
-
-            // IntKey numbered every injection point in one array shared by all assemblies, which an
-            // assembly woven on its own cannot do. The default mode patches the same methods.
-            if ((hotfixType & HotfixFlagInTool.IntKey) == HotfixFlagInTool.IntKey)
-            {
-                Warning(type.FullName + ": HotfixFlag.IntKey is no longer supported; it is injected in the default mode, and xlua.hotfix patches it as usual.");
-                hotfixType &= ~HotfixFlagInTool.IntKey;
             }
 
             bool ignoreProperty = hotfixType.HasFlag(HotfixFlagInTool.IgnoreProperty);

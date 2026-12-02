@@ -57,18 +57,19 @@ public static class MultiAsmSmoke
             log.Check("hotfix.other assembly instance", t.Add(1, 2), 8);
             log.Check("hotfix.other assembly struct", t.Shift(new HfAsm.Pt(1, 1)).X, 2);
         });
-        // IntKey types, which are injected in the default mode now
-        log.Step("intkey", () =>
+        // a patch of a method in one assembly leaves the method of the same name in another alone
+        log.Step("isolation", () =>
         {
-            var a = new HfAsm.HfAsmIntKey();
-            var b = new HfIntKey();
+            var a = new HfAsm.HfAsmTwice();
+            var b = new HfTwice();
             env.DoString(@"
-                xlua.hotfix(CS.HfAsm.HfAsmIntKey, 'Twice', function(self, a) return a * 2 + self.k end)
+                xlua.hotfix(CS.HfAsm.HfAsmTwice, 'Twice', function(self, a) return a * 2 + self.k end)
             ");
-            log.Check("intkey.other assembly", a.Twice(5), 14);
-            env.DoString("xlua.hotfix(CS.HfIntKey, 'Twice', function(self, a) return a * 2 + 100 end)");
-            log.Check("intkey.Assembly-CSharp after other assembly", b.Twice(5), 110);
-            log.Check("intkey.other assembly unaffected", a.Twice(5), 14);
+            log.Check("isolation.other assembly", a.Twice(5), 14);
+            log.Check("isolation.Assembly-CSharp not patched yet", b.Twice(5), 10);
+            env.DoString("xlua.hotfix(CS.HfTwice, 'Twice', function(self, a) return a * 2 + 100 end)");
+            log.Check("isolation.Assembly-CSharp after other assembly", b.Twice(5), 110);
+            log.Check("isolation.other assembly unaffected", a.Twice(5), 14);
         });
         log.Finish();
         return log;

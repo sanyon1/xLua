@@ -15,7 +15,7 @@ namespace XLua
     //     env.AddLoader(new SignatureLoader(publicKey, new MyAssetLoader()));
     //
     // The code carries its signature in front: 128 bytes, an RSA signature of the SHA1 of the rest
-    // (Tools/KeyPairsGen makes the keys, Tools/FilesSignature signs the files; see
+    // (src/xLua.Tools.KeyPairsGen makes the keys, src/xLua.Tools.FileSignature signs the files; see
     // Doc/signature.md). Code without a valid signature throws InvalidProgramException.
     public class SignatureLoader : ILuaLoader
     {

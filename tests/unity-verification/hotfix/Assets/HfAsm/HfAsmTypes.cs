@@ -36,8 +36,9 @@ namespace HfAsm
         public Pt Shift(Pt p) { return p; }
     }
 
-    [Hotfix(HotfixFlag.IntKey)]
-    public class HfAsmIntKey
+    // Has a method of the same name as HfTwice of Assembly-CSharp.
+    [Hotfix]
+    public class HfAsmTwice
     {
         private int k = 4;
         public int Twice(int a) { return a * 2; }

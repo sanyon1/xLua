@@ -195,8 +195,6 @@ hotfix() {
     errors "$P/define.log"
     platforms hotfix
 
-    # IntKey is not supported any more: the weaver says so when it injects HfIntKey in the default mode
-    grep -qF "HfIntKey: HotfixFlag.IntKey is no longer supported" "$P"/*.log || fail "no warning about HotfixFlag.IntKey"
     # [assembly: Hotfix] only applies to its own assembly: the weaver warns about the Editor assembly naming a runtime type
     grep -qF "[assembly: Hotfix] of Assembly-CSharp-Editor names HfTarget of assembly Assembly-CSharp" "$P"/*.log || fail "no warning about [assembly: Hotfix] of the Editor assembly"
 }

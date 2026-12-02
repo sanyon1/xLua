@@ -82,10 +82,6 @@ No injection or generation of adaptation code for non-public methods. Only priva
 
 No generation of the adaptation delegate. The process code is directly injected into the function body.
 
-* IntKey
-
-**Not supported in this fork.** It numbered every injection point in one array shared by all assemblies, which the hotfix weaver cannot do since it injects each assembly on its own. A type marked IntKey is injected in the default mode with a build warning, and `xlua.hotfix` patches it as usual.
-
 ## Usage suggestions
 
 * Add the Hotfix flag to all types that are most likely to be modified.

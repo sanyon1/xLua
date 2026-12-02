@@ -73,12 +73,11 @@ own test code with a `link.xml`, since Lua reaches parts of it by reflection.
 
 - `hotfix/Assets/HotfixSmoke.cs`: replacing instance and static methods, struct arguments,
   properties, `out`/`ref`, generic classes, removing a patch, constructors, operators, events,
-  methods returning `IEnumerator` (`util.cs_generator`), `async` methods, a type marked with the
-  no-longer-supported `HotfixFlag.IntKey` (injected in the default mode), and a delegate type
+  methods returning `IEnumerator` (`util.cs_generator`), `async` methods, and a delegate type
   that was not generated but shares a signature with one that was.
 - `hotfix/Assets/MultiAsmSmoke.cs` with `hotfix/Assets/HfAsm`: generated code in two assemblies,
-  a value type and an enum of one assembly used by wraps in the other, and hotfix in both
-  assemblies.
+  a value type and an enum of one assembly used by wraps in the other, hotfix in both
+  assemblies, and a patch in one assembly leaving a method of the same name in the other alone.
 - `hotfix/Assets/FeatureSmoke.cs`: the Lua modules xLua ships (`xlua.util`, `xlua.perf.*`) found
   without a loader, `SignatureLoader` taking signed code and refusing changed code, `[GCOptimize]`
   structs passed between C# and Lua without managed allocations, luasocket over the loopback
@@ -86,8 +85,7 @@ own test code with a `link.xml`, since Lua reaches parts of it by reflection.
 - `hotfix/Assets/Editor/ImportCheck.cs` (editor only): `.lua` files imported as text assets, a
   binary one refused.
 - `hotfix/Assets/Editor/HotfixListInEditor.cs`: `[assembly: Hotfix]` on the Editor assembly naming
-  a runtime type. The weaver must warn that it does not apply. It must also warn that
-  `HotfixFlag.IntKey` is no longer supported.
+  a runtime type. The weaver must warn that it does not apply.
 - `consumer/`: registration before the first `LuaEnv`, high managed stripping, and value types
   crossing three assemblies.
 

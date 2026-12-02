@@ -83,7 +83,6 @@ bug修复
 12、[Out]修饰的参数不应该生成out关键字；
 13、通过反射查找合适的适配器时，有可能访问到非适配器函数；
 14、精简模式导出代码无get_Item、set_Item；
-15、IntKey方式下不自动xlua.private_accessible的问题；
 
 
 v2.1.12 2018年7月9日
@@ -184,7 +183,7 @@ bug修复
 
 v2.1.8 2017年6月27日
 新增特性
-1、Hotfix标签添加几个订制参数：ValueTypeBoxing、IgnoreProperty、IgnoreNotPublic、Inline、IntKey
+1、Hotfix标签添加几个订制参数：ValueTypeBoxing、IgnoreProperty、IgnoreNotPublic、Inline
 2、Hotfix代码注入优化，减少text段占用；
 3、Hotfix配置支持放Editor目录，可以减少text段占用；
 4、支持以指定类型传递object参数；

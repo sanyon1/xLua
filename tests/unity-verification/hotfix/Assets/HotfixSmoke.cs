@@ -32,12 +32,11 @@ public class HfGeneric<T>
     public T Echo(T v) { return v; }
 }
 
-[Hotfix(HotfixFlag.IntKey)]
-public class HfIntKey
+// Has a method of the same name as HfAsm.HfAsmTwice, for the isolation check of MultiAsmSmoke.
+[Hotfix]
+public class HfTwice
 {
-    private int k = 3;
     public int Twice(int a) { return a * 2; }
-    public static int Zero() { return 0; }
 }
 
 [Hotfix]
@@ -148,18 +147,6 @@ public static class HotfixSmoke
             env.DoString("function hf_mul(a, b) return a * b end");
             log.Check("delegates.listed", env.Global.Get<HfListed>("hf_mul")(6, 7), 42);
             log.Check("delegates.unlisted (matched by signature)", env.Global.Get<HfUnlisted>("hf_mul")(6, 7), 42);
-        });
-        // IntKey types, which are injected in the default mode now
-        log.Step("intkey", () =>
-        {
-            var k = new HfIntKey();
-            log.Check("intkey.before.Twice", k.Twice(5), 10);
-            env.DoString(@"
-                xlua.hotfix(CS.HfIntKey, 'Twice', function(self, a) return a * 2 + self.k end)
-                xlua.hotfix(CS.HfIntKey, 'Zero', function() return 7 end)
-            ");
-            log.Check("intkey.Twice (reads private field)", k.Twice(5), 13);
-            log.Check("intkey.Zero", HfIntKey.Zero(), 7);
         });
         // the patch of a constructor runs after the C# body
         log.Step("ctor", () =>

@@ -207,21 +207,6 @@
 <li>Inline</li>
 </ul>
 <p>不生成适配delegate，直接在函数体注入处理代码。</p>
-<ul>
-<li>IntKey</li>
-</ul>
-<p>不生成静态字段，而是把所有注入点放到一个数组集中管理。</p>
-<p>好处：对text段影响小。</p>
-<p>坏处：使用不像默认方式那么方便，需要通过id来指明hotfix哪个函数，而这个id是代码注入工具时分配的，函数到id的映射会保存在Gen/Resources/hotfix_id_map.lua.txt，并且自动加时间戳备份到hotfix_id_map.lua.txt同级目录，发布手机版本后请妥善保存该文件。</p>
-<p>该文件的格式大概如下：</p>
-<figure class="highlight lua"><table><tr><td class="code"><pre><div class="line"><span class="keyword">return</span> &#123;</div><div class="line">    [<span class="string">"HotfixTest"</span>] = &#123;</div><div class="line">        [<span class="string">".ctor"</span>] = &#123;</div><div class="line">            <span class="number">5</span></div><div class="line">        &#125;,</div><div class="line">        [<span class="string">"Start"</span>] = &#123;</div><div class="line">            <span class="number">6</span></div><div class="line">        &#125;,</div><div class="line">        [<span class="string">"Update"</span>] = &#123;</div><div class="line">            <span class="number">7</span></div><div class="line">        &#125;,</div><div class="line">        [<span class="string">"FixedUpdate"</span>] = &#123;</div><div class="line">            <span class="number">8</span></div><div class="line">        &#125;,</div><div class="line">        [<span class="string">"Add"</span>] = &#123;</div><div class="line">            <span class="number">9</span>,<span class="number">10</span></div><div class="line">        &#125;,</div><div class="line">        [<span class="string">"OnGUI"</span>] = &#123;</div><div class="line">            <span class="number">11</span></div><div class="line">        &#125;,</div><div class="line">    &#125;,</div><div class="line">&#125;</div></pre></td></tr></table></figure>
-<p>想要替换HotfixTest的Update函数，你得</p>
-<figure class="highlight lua"><table><tr><td class="code"><pre><div class="line">CS.XLua.HotfixDelegateBridge.Set(<span class="number">7</span>, func)</div></pre></td></tr></table></figure>
-<p>如果是重载函数，将会一个函数名对应多个id，比如上面的Add函数。</p>
-<p>能不能自动化一些呢？可以，xlua.util提供了auto_id_map函数，执行一次后你就可以像以前那样直接用类，方法名去指明修补的函数。</p>
-<figure class="highlight lua"><table><tr><td class="code"><pre><div class="line">(<span class="built_in">require</span> <span class="string">'xlua.util'</span>).auto_id_map()</div><div class="line">xlua.hotfix(CS.HotfixTest, <span class="string">'Update'</span>, <span class="function"><span class="keyword">function</span><span class="params">(self)</span></span></div><div class="line">		self.tick = self.tick + <span class="number">1</span></div><div class="line">		<span class="keyword">if</span> (self.tick % <span class="number">50</span>) == <span class="number">0</span> <span class="keyword">then</span></div><div class="line">			<span class="built_in">print</span>(<span class="string">'&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;Update in lua, tick = '</span> .. self.tick)</div><div class="line">		<span class="keyword">end</span></div><div class="line">	<span class="keyword">end</span>)</div></pre></td></tr></table></figure>
-<p>前提是hotfix_id_map.lua.txt放到可以通过require ‘hotfix_id_map’引用到的地方。</p>
-<p>ps：虽然xlua执行代码注入时会把hotfix_id_map.lua.txt放到Resources下，但那时似乎Unity已经不再处理新增的文件。貌似可以通过提前执行“Hotfix inject in Editor”来提前生成，但id不一定一样，比如有的类型里头有平台/编辑器专用的api，编辑器下和真机下的id将不一样。</p>
 <h3 id="使用建议"><a href="#使用建议" class="headerlink" title="使用建议"></a>使用建议</h3><ul>
 <li>对所有较大可能变动的类型加上Hotfix标识；</li>
 <li>建议用反射找出所有函数参数、字段、属性、事件涉及的delegate类型，标注CSharpCallLua；</li>

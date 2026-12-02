@@ -14,6 +14,8 @@ set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PLUGINS="$HERE/../xLua.Unity/Assets/xLua/Plugins/Managed"
 OUT="$HERE/obj/unity-plugins"
+# the DLLs record the path of their PDB: map the checkout to /_/, so it does not say where they were built
+export ContinuousIntegrationBuild=true
 
 build() { # <output subfolder> <extra msbuild properties...>
     local name="$1"; shift

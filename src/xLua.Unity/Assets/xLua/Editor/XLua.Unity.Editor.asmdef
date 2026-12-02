@@ -1,5 +1,5 @@
 {
-    "name": "XLua.Editor",
+    "name": "XLua.Unity.Editor",
     "rootNamespace": "",
     "references": [
         "GUID:2df0cea6412620248a70bb06b0879eba"

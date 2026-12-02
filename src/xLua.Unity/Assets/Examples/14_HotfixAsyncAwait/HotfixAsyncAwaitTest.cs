@@ -9,14 +9,14 @@ namespace XLuaTest
     [Hotfix]
     public partial class HotfixAsyncAwaitTest : MonoBehaviour
     {
-        [Hotfix]
+        // [Hotfix] // per-method hotfix is not supported yet: the class [Hotfix] covers these methods
         [ContextMenu("Method1")]
         public void Method1()
         {
             Debug.Log($"Method1 in C#!");
         }
 
-        [Hotfix]
+        // [Hotfix] // per-method hotfix is not supported yet: the class [Hotfix] covers these methods
         [ContextMenu("AsyncMethod1")]
 #pragma warning disable CS1998 // 异步方法缺少 "await" 运算符，将以同步方式运行
         public async void AsyncMethod1()
@@ -25,7 +25,7 @@ namespace XLuaTest
             Debug.Log($"AsyncMethod1 in C#!");
         }
 
-        [Hotfix]
+        // [Hotfix] // per-method hotfix is not supported yet: the class [Hotfix] covers these methods
         [ContextMenu("AsyncMethod2")]
         public async void AsyncMethod2()
         {
@@ -34,7 +34,7 @@ namespace XLuaTest
             Debug.Log($"AsyncMethod2 in C#!    002");
         }
 
-        [Hotfix]
+        // [Hotfix] // per-method hotfix is not supported yet: the class [Hotfix] covers these methods
         [ContextMenu("AsyncMethod3")]
         public async void AsyncMethod3()
         {
@@ -45,7 +45,7 @@ namespace XLuaTest
             Debug.Log($"AsyncMethod3 in C#!    003");
         }
 
-        [Hotfix]
+        // [Hotfix] // per-method hotfix is not supported yet: the class [Hotfix] covers these methods
         [ContextMenu("AsyncMethod4")]
         public async void AsyncMethod4()
         {
@@ -54,7 +54,7 @@ namespace XLuaTest
             Debug.Log($"AsyncMethod4 in C#!    002    MyTask1 Result:{result}");
         }
 
-        [Hotfix]
+        // [Hotfix] // per-method hotfix is not supported yet: the class [Hotfix] covers these methods
         [ContextMenu("MyTask")]
         public async Task MyTask()
         {
@@ -64,7 +64,7 @@ namespace XLuaTest
             return;
         }
 
-        [Hotfix]
+        // [Hotfix] // per-method hotfix is not supported yet: the class [Hotfix] covers these methods
         [ContextMenu("MyTask1")]
         public async Task<int> MyTask1()
         {
@@ -74,7 +74,7 @@ namespace XLuaTest
             return 9999;
         }
 
-        [Hotfix]
+        // [Hotfix] // per-method hotfix is not supported yet: the class [Hotfix] covers these methods
         [ContextMenu("MyTask2")]
         public Task<int> MyTask2()
         {

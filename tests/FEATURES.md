@@ -92,6 +92,6 @@ Notes:
 - The package ships one Lua build (the native library in `Plugins`); other Lua versions are not
   covered.
 
-Last runs: 2026-12-01. Editor (all suites) with 2022.3.0f1 and .NET after code generation moved
-into the compiler; 6000.0.23f1 not yet since then (its earlier run, with the old generator, passed).
-Players (Win Mono, Win IL2CPP) with the old generator, before the checks were added.
+Last runs: 2026-12-02. Editor (all suites, 2022.3.0f1 and 6000.0.23f1) and .NET after code
+generation moved into the compiler. Players (Win Mono, Win IL2CPP) with the old generator, before
+the checks were added.
